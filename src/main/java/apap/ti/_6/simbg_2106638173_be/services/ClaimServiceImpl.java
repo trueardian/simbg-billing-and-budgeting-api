@@ -71,7 +71,7 @@ public class ClaimServiceImpl implements ClaimService {
 	public Claim update(String id, UpdateClaimRequest request) throws ClaimNotFoundException, ClaimNotEditableException {
 		Claim claim = findById(id);
 
-		if (!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) {
+		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
 			throw new ClaimNotEditableException(claim.getStatus());
 		}
 

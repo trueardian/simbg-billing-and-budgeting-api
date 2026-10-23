@@ -52,7 +52,7 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 	public ClaimItem create(String claimId, CreateClaimItemRequest request) throws ClaimNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
 		Claim claim = claimService.findById(claimId);
 
-		if (!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) {
+		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
 			throw new ClaimNotEditableException();
 		}
 
@@ -95,7 +95,7 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 		ClaimItem claimItem = findById(claimId, id);
 		Claim claim = claimItem.getClaim();
 
-		if (!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) {
+		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
 			throw new ClaimNotEditableException();
 		}
 
