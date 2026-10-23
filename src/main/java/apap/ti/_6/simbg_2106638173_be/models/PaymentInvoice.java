@@ -1,5 +1,6 @@
 package apap.ti._6.simbg_2106638173_be.models;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.paymentinvoice.PaymentInvoiceResponse;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,5 +42,22 @@ public class PaymentInvoice extends BaseEntity {
 	@OneToOne
 	@JoinColumn(name = "claim_id", nullable = false, unique = true)
 	private Claim claim;
+
+	public PaymentInvoiceResponse toResponse() {
+		return PaymentInvoiceResponse.builder()
+				.invoiceNumber(invoiceNumber)
+				.invoiceDate(invoiceDate)
+				.dueDate(dueDate)
+				.totalAmount(totalAmount)
+				.status(status)
+				.createdAt(getCreatedAt())
+				.updatedAt(getUpdatedAt())
+				.claimId(claim.getId())
+				.claimDate(claim.getClaimDate())
+				.claimItems(claim.getClaimItems().stream()
+						.map(ClaimItem::toResponse)
+						.toList())
+				.build();
+	}
 
 }
