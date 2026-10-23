@@ -10,5 +10,5 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap. Berikut kep
 - Beberapa tipe data di tabel atribut tidak cocok dengan contoh JSON-nya, misalnya `rateBasis` dan `status` pada Claim tertulis Integer. Saya ikut contoh JSON: status berupa String, tanggal berupa `LocalDate`, dan waktu berupa `LocalDateTime`.
 - Atribut `Status` pada PaymentInvoice saya tulis `status`, sama seperti entitas lain.
 - Claim saya beri kolom tambahan `rejectionCount`. Tanpa kolom ini, aturan "claim yang ditolak hanya boleh diajukan ulang maksimal 3 kali" tidak bisa diterapkan.
-- Tabel atribut tidak mencantumkan relasi, jadi saya ambil dari contoh JSON: Anggaran milik Sekolah, BudgetComponent milik Anggaran, Claim milik Anggaran, ClaimItem milik Claim dan memakai satu BudgetComponent, dan satu Claim hanya punya satu PaymentInvoice.
+- Bagian alur kerja menyebut "Satu Budget Component dapat digunakan dalam satu Claim Item", tapi class diagram dan aturan validasi claim memperlakukannya sebagai satu ke banyak. Saya ikut class diagram, jadi satu Budget Component bisa dipakai banyak Claim Item.
 - ClaimItem tidak punya `createdAt` dan `updatedAt` karena tabel atributnya memang tidak mencantumkan keduanya.
