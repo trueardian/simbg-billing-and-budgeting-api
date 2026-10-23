@@ -1,7 +1,9 @@
 package apap.ti._6.simbg_2106638173_be.services;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.CreateBudgetComponentRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.UpdateBudgetComponentRequest;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationBelowUsedAmountException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationExceedsTotalAnggaranException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.BudgetComponentNotFoundException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
@@ -63,6 +65,33 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 				.description(request.getDescription())
 				.anggaran(anggaran)
 				.build();
+
+		return budgetComponentRepository.save(budgetComponent);
+	}
+
+	@Override
+	public BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException {
+		BudgetComponent budgetComponent = findById(anggaranId, id);
+		Anggaran anggaran = budgetComponent.getAnggaran();
+
+		int totalAllocatedByOtherComponents = anggaran.getBudgetComponents().stream()
+				.filter(otherBudgetComponent -> !otherBudgetComponent.getId().equals(id))
+				.mapToInt(BudgetComponent::getAllocatedAmount)
+				.sum();
+
+		if (request.getAllocatedAmount() > anggaran.getTotalAnggaran() - totalAllocatedByOtherComponents) {
+			throw new AllocationExceedsTotalAnggaranException();
+		}
+
+		if (request.getAllocatedAmount() < budgetComponent.calculateUsedAmount()) {
+			throw new AllocationBelowUsedAmountException();
+		}
+
+		budgetComponent.setComponentName(request.getComponentName());
+		budgetComponent.setAllocatedAmount(request.getAllocatedAmount());
+		budgetComponent.setMaxRate(request.getMaxRate());
+		budgetComponent.setRateBasis(request.getRateBasis());
+		budgetComponent.setDescription(request.getDescription());
 
 		return budgetComponentRepository.save(budgetComponent);
 	}

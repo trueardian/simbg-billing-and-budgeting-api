@@ -1,6 +1,7 @@
 package apap.ti._6.simbg_2106638173_be.controllers;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.CreateBudgetComponentRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.UpdateBudgetComponentRequest;
 import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
 import apap.ti._6.simbg_2106638173_be.dto.responses.budgetcomponent.BudgetComponentResponse;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -69,6 +71,20 @@ public class BudgetComponentController {
 				.build();
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@PutMapping("/{id}")
+	public ResponseEntity<BaseResponse<BudgetComponentResponse>> update(@PathVariable String anggaranId, @PathVariable String id, @Valid @RequestBody UpdateBudgetComponentRequest request) {
+		BudgetComponent budgetComponent = budgetComponentService.update(anggaranId, id, request);
+
+		BaseResponse<BudgetComponentResponse> response = BaseResponse.<BudgetComponentResponse>builder()
+				.status(HttpStatus.OK.value())
+				.message("Budget component updated successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(budgetComponent.toResponse())
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
 
 }
