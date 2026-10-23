@@ -1,5 +1,122 @@
 # SIMBG MBG5: Anggaran dan Tagihan
 
+Backend REST API untuk modul Anggaran dan Tagihan pada Sistem Informasi Makan Bergizi Gratis. Alurnya: sekolah punya Anggaran, Anggaran dibagi menjadi Budget Component, pengeluaran dicatat sebagai Claim berisi Claim Item, dan Claim yang disetujui diterbitkan Payment Invoice.
+
+## Teknologi
+
+Java 25, Spring Boot 4, Spring Data JPA, PostgreSQL, Lombok, Jakarta Validation, DataFaker, dan springdoc-openapi.
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+    Client[Web / Bruno] --> Controller
+    Controller --> Service
+    Service --> Repository
+    Repository --> DB[(PostgreSQL)]
+    Controller -. exception .-> Handler[GlobalExceptionHandler]
+    Seeder --> Repository
+```
+
+- Controller menerima request, memvalidasi body dengan `@Valid`, lalu mengubah entitas menjadi DTO lewat `toResponse()`.
+- Service berisi seluruh aturan bisnis. Service hanya memakai repository miliknya sendiri, dan memanggil service lain untuk entitas lain.
+- Repository memakai Spring Data JPA.
+- Semua error dilempar sebagai turunan `ApiException` dan diubah menjadi respons oleh satu `GlobalExceptionHandler`.
+
+### Entitas
+
+```mermaid
+erDiagram
+    SEKOLAH ||--o{ ANGGARAN : memiliki
+    ANGGARAN ||--o{ BUDGET_COMPONENT : dibagi
+    ANGGARAN ||--o{ CLAIM : membiayai
+    CLAIM ||--o{ CLAIM_ITEM : berisi
+    BUDGET_COMPONENT ||--o{ CLAIM_ITEM : dipakai
+    CLAIM ||--o| PAYMENT_INVOICE : ditagihkan
+```
+
+### Status Claim
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> DIAJUKAN
+    DRAFT --> DIBATALKAN
+    DIAJUKAN --> DIVERIFIKASI
+    DIAJUKAN --> DIBATALKAN
+    DIVERIFIKASI --> DISETUJUI
+    DIVERIFIKASI --> DITOLAK
+    DITOLAK --> DIAJUKAN: maksimal 3 kali
+    DISETUJUI --> [*]
+    DIBATALKAN --> [*]
+```
+
+## Struktur Proyek
+
+```
+src/main/java/.../simbg_2106638173_be
+├── config         CORS dan OpenAPI
+├── controllers    endpoint REST
+├── services       interface dan implementasi aturan bisnis
+├── repositories   akses database
+├── models         entitas JPA
+├── dto            request dan response per entitas
+├── exceptions     ApiException per entitas dan GlobalExceptionHandler
+└── utils          Seeder dan IdGenerator
+```
+
+## Cara Menjalankan
+
+Prasyarat: Java 25 dan Docker.
+
+```bash
+docker compose up -d
+cp .env.example .env
+./gradlew bootRun
+```
+
+API berjalan di `http://localhost:8080`. PostgreSQL berjalan di port `15432`. Saat tabel sekolah masih kosong, Seeder mengisi data sekolah secara otomatis.
+
+## Dokumentasi API
+
+Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8080/docs`.
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/home` | Ringkasan beranda |
+| GET | `/sekolah` | Daftar sekolah |
+| GET | `/anggaran` | Daftar anggaran |
+| GET | `/anggaran/{id}` | Detail anggaran |
+| POST | `/anggaran` | Tambah anggaran |
+| GET | `/anggaran/{anggaranId}/komponen` | Daftar komponen anggaran |
+| GET | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen |
+| POST | `/anggaran/{anggaranId}/komponen` | Tambah komponen |
+| PUT | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen |
+| GET | `/claim` | Daftar claim |
+| GET | `/claim/{id}` | Detail claim |
+| POST | `/claim` | Tambah claim |
+| PUT | `/claim/{id}` | Ubah claim |
+| PATCH | `/claim/{id}/status` | Ubah status claim |
+| GET | `/claim/{claimId}/item` | Daftar item claim |
+| GET | `/claim/{claimId}/item/{id}` | Detail item claim |
+| POST | `/claim/{claimId}/item` | Tambah item claim |
+| PUT | `/claim/{claimId}/item/{id}` | Ubah item claim |
+| GET | `/invoice` | Daftar invoice |
+| GET | `/invoice/{invoiceNumber}` | Detail invoice |
+| POST | `/invoice` | Terbitkan invoice |
+| GET | `/invoice/statistik` | Statistik claim dan invoice |
+
+Semua respons, termasuk error, memakai bentuk yang sama:
+
+```json
+{
+  "status": 404,
+  "message": "Anggaran tidak ditemukan: ANG0099",
+  "timestamp": "2026-10-23T10:00:00.000+07:00",
+  "data": null
+}
+```
+
 ## Design Rationale
 
 Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang jelas. Berikut keputusan yang saya ambil.
