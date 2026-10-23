@@ -1,5 +1,6 @@
 package apap.ti._6.simbg_2106638173_be.models;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.claimitem.ClaimItemResponse;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -42,5 +43,20 @@ public class ClaimItem {
 	@ManyToOne
 	@JoinColumn(name = "budget_component_id", nullable = false)
 	private BudgetComponent budgetComponent;
+
+	public ClaimItemResponse toResponse() {
+		return ClaimItemResponse.builder()
+				.id(id)
+				.description(description)
+				.quantity(quantity)
+				.unitPrice(unitPrice)
+				.amount(amount)
+				.claimId(claim.getId())
+				.budgetComponentId(budgetComponent.getId())
+				.componentName(budgetComponent.getComponentName())
+				.rateBasis(budgetComponent.getRateBasis())
+				.maxRate(budgetComponent.getMaxRate())
+				.build();
+	}
 
 }

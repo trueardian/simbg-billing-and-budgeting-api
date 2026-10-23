@@ -1,5 +1,6 @@
 package apap.ti._6.simbg_2106638173_be.models;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.claim.ClaimResponse;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -58,9 +60,30 @@ public class Claim extends BaseEntity {
 	private Anggaran anggaran;
 
 	@OneToMany(mappedBy = "claim")
+	@OrderBy("id ASC")
 	@Builder.Default
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
 	private List<ClaimItem> claimItems = new ArrayList<>();
+
+	public ClaimResponse toResponse() {
+		return ClaimResponse.builder()
+				.id(id)
+				.claimDate(claimDate)
+				.totalClaim(totalClaim)
+				.status(status)
+				.submittedAt(submittedAt)
+				.approvedAt(approvedAt)
+				.approvedBy(approvedBy)
+				.rejectedReason(rejectedReason)
+				.description(description)
+				.createdAt(getCreatedAt())
+				.updatedAt(getUpdatedAt())
+				.anggaranId(anggaran.getId())
+				.claimItems(claimItems.stream()
+						.map(ClaimItem::toResponse)
+						.toList())
+				.build();
+	}
 
 }

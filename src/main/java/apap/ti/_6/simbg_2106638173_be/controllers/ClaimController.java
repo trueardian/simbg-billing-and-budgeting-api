@@ -1,0 +1,41 @@
+package apap.ti._6.simbg_2106638173_be.controllers;
+
+import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
+import apap.ti._6.simbg_2106638173_be.dto.responses.claim.ClaimResponse;
+import apap.ti._6.simbg_2106638173_be.models.Claim;
+import apap.ti._6.simbg_2106638173_be.services.ClaimService;
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/claim")
+public class ClaimController {
+
+	private final ClaimService claimService;
+
+	public ClaimController(ClaimService claimService) {
+		this.claimService = claimService;
+	}
+
+	@GetMapping
+	public ResponseEntity<BaseResponse<List<ClaimResponse>>> findAll() {
+		List<ClaimResponse> claimResponses = claimService.findAll().stream()
+				.map(Claim::toResponse)
+				.toList();
+
+		BaseResponse<List<ClaimResponse>> response = BaseResponse.<List<ClaimResponse>>builder()
+				.status(HttpStatus.OK.value())
+				.message("Claims retrieved successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(claimResponses)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
+}
