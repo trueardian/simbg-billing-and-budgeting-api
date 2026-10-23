@@ -1,0 +1,14 @@
+# SIMBG MBG5: Anggaran dan Tagihan
+
+## Design Rationale
+
+Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap. Berikut keputusan yang saya ambil.
+
+- Contoh seeder di spesifikasi memakai `schoolType`, padahal tabel atribut dan contoh JSON memakai `educationLevel`. Saya pakai `educationLevel`.
+- Di contoh seeder, jenjang untuk nama sekolah dan jenjang untuk `schoolType` diacak terpisah, jadi bisa muncul "SD Bandung" dengan jenjang SMA. Saya pakai satu jenjang untuk keduanya.
+- Spesifikasi sempat menyebut `ddl-auto: create-drop`, tapi `application.yaml` yang diwajibkan memakai `update`. Saya ikut `application.yaml`, jadi data sekolah tetap ada setelah restart dan hanya di-seed saat tabelnya masih kosong.
+- Beberapa tipe data di tabel atribut tidak cocok dengan contoh JSON-nya, misalnya `rateBasis` dan `status` pada Claim tertulis Integer. Saya ikut contoh JSON: status berupa String, tanggal berupa `LocalDate`, dan waktu berupa `LocalDateTime`.
+- Atribut `Status` pada PaymentInvoice saya tulis `status`, sama seperti entitas lain.
+- Claim saya beri kolom tambahan `rejectionCount`. Tanpa kolom ini, aturan "claim yang ditolak hanya boleh diajukan ulang maksimal 3 kali" tidak bisa diterapkan.
+- Tabel atribut tidak mencantumkan relasi, jadi saya ambil dari contoh JSON: Anggaran milik Sekolah, BudgetComponent milik Anggaran, Claim milik Anggaran, ClaimItem milik Claim dan memakai satu BudgetComponent, dan satu Claim hanya punya satu PaymentInvoice.
+- ClaimItem tidak punya `createdAt` dan `updatedAt` karena tabel atributnya memang tidak mencantumkan keduanya.
