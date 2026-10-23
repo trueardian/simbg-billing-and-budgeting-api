@@ -66,6 +66,10 @@ public class Claim extends BaseEntity {
 	@EqualsAndHashCode.Exclude
 	private List<ClaimItem> claimItems = new ArrayList<>();
 
+	public boolean isFinallyRejected() {
+		return status.equals("DITOLAK") && rejectionCount > 3;
+	}
+
 	public ClaimResponse toResponse() {
 		return ClaimResponse.builder()
 				.id(id)
@@ -77,6 +81,7 @@ public class Claim extends BaseEntity {
 				.approvedBy(approvedBy)
 				.rejectedReason(rejectedReason)
 				.description(description)
+				.rejectionCount(rejectionCount)
 				.createdAt(getCreatedAt())
 				.updatedAt(getUpdatedAt())
 				.anggaranId(anggaran.getId())

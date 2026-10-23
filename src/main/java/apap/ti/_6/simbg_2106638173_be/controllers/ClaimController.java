@@ -1,6 +1,8 @@
 package apap.ti._6.simbg_2106638173_be.controllers;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimStatusRequest;
 import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
 import apap.ti._6.simbg_2106638173_be.dto.responses.claim.ClaimResponse;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
@@ -11,8 +13,10 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -69,6 +73,34 @@ public class ClaimController {
 				.build();
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@PutMapping("/{id}")
+	public ResponseEntity<BaseResponse<ClaimResponse>> update(@PathVariable String id, @Valid @RequestBody UpdateClaimRequest request) {
+		Claim claim = claimService.update(id, request);
+
+		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
+				.status(HttpStatus.OK.value())
+				.message("Claim updated successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(claim.toResponse())
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
+	@PatchMapping("/{id}/status")
+	public ResponseEntity<BaseResponse<ClaimResponse>> updateStatus(@PathVariable String id, @Valid @RequestBody UpdateClaimStatusRequest request) {
+		Claim claim = claimService.updateStatus(id, request);
+
+		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
+				.status(HttpStatus.OK.value())
+				.message("Claim status updated successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(claim.toResponse())
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
 
 }

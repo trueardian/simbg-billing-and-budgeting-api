@@ -36,6 +36,8 @@ public class ClaimResponse {
 
 	private String description;
 
+	private Integer rejectionCount;
+
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime createdAt;
 

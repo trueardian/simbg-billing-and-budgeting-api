@@ -57,6 +57,7 @@ public class BudgetComponent extends BaseEntity {
 	public int calculateUsedAmount() {
 		return claimItems.stream()
 				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
+				.filter(claimItem -> !claimItem.getClaim().isFinallyRejected())
 				.mapToInt(ClaimItem::getAmount)
 				.sum();
 	}
