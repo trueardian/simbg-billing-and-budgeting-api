@@ -11,6 +11,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,6 +38,20 @@ public class AnggaranController {
 				.message("Anggaran retrieved successfully")
 				.timestamp(OffsetDateTime.now())
 				.data(anggaranResponses)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
+	@GetMapping("/{id}")
+	public ResponseEntity<BaseResponse<AnggaranResponse>> findById(@PathVariable String id) {
+		Anggaran anggaran = anggaranService.findById(id);
+
+		BaseResponse<AnggaranResponse> response = BaseResponse.<AnggaranResponse>builder()
+				.status(HttpStatus.OK.value())
+				.message("Anggaran retrived successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(anggaran.toResponse())
 				.build();
 
 		return ResponseEntity.status(HttpStatus.OK).body(response);

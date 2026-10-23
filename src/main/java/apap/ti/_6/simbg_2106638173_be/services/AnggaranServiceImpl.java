@@ -1,6 +1,7 @@
 package apap.ti._6.simbg_2106638173_be.services;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.anggaran.CreateAnggaranRequest;
+import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.InvalidAnggaranPeriodException;
 import apap.ti._6.simbg_2106638173_be.exceptions.sekolah.SekolahNotFoundException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
@@ -26,6 +27,11 @@ public class AnggaranServiceImpl implements AnggaranService {
 	@Override
 	public List<Anggaran> findAll() {
 		return anggaranRepository.findAllByOrderByIdAsc();
+	}
+
+	@Override
+	public Anggaran findById(String id) throws AnggaranNotFoundException {
+		return anggaranRepository.findById(id).orElseThrow(() -> new AnggaranNotFoundException(id));
 	}
 
 	@Override
