@@ -9,6 +9,7 @@ import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.BudgetComponent
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
 import apap.ti._6.simbg_2106638173_be.repositories.BudgetComponentRepository;
+import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,12 +53,10 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 			throw new AllocationExceedsTotalAnggaranException();
 		}
 
-		int nextNumber = budgetComponentRepository.findTopByOrderByIdDesc()
-				.map(lastBudgetComponent -> Integer.parseInt(lastBudgetComponent.getId().substring(3)) + 1)
-				.orElse(1);
+		String id = IdGenerator.nextId("BGC", budgetComponentRepository.findTopByOrderByIdDesc().map(BudgetComponent::getId));
 
 		BudgetComponent budgetComponent = BudgetComponent.builder()
-				.id(String.format("BGC%04d", nextNumber))
+				.id(id)
 				.componentName(request.getComponentName())
 				.allocatedAmount(request.getAllocatedAmount())
 				.maxRate(request.getMaxRate())

@@ -7,6 +7,7 @@ import apap.ti._6.simbg_2106638173_be.exceptions.sekolah.SekolahNotFoundExceptio
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.Sekolah;
 import apap.ti._6.simbg_2106638173_be.repositories.AnggaranRepository;
+import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,12 +43,10 @@ public class AnggaranServiceImpl implements AnggaranService {
 
 		Sekolah sekolah = sekolahService.findById(request.getSekolahId());
 
-		int nextNumber = anggaranRepository.findTopByOrderByIdDesc()
-				.map(lastAnggaran -> Integer.parseInt(lastAnggaran.getId().substring(3)) + 1)
-				.orElse(1);
+		String id = IdGenerator.nextId("ANG", anggaranRepository.findTopByOrderByIdDesc().map(Anggaran::getId));
 
 		Anggaran anggaran = Anggaran.builder()
-				.id(String.format("ANG%04d", nextNumber))
+				.id(id)
 				.startPeriod(request.getStartPeriod())
 				.endPeriod(request.getEndPeriod())
 				.totalAnggaran(request.getTotalAnggaran())
