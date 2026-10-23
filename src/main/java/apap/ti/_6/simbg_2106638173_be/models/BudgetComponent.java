@@ -1,17 +1,22 @@
 package apap.ti._6.simbg_2106638173_be.models;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.budgetcomponent.BudgetComponentResponse;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Data
@@ -42,5 +47,32 @@ public class BudgetComponent extends BaseEntity {
 	@ManyToOne
 	@JoinColumn(name = "anggaran_id", nullable = false)
 	private Anggaran anggaran;
+
+	@OneToMany(mappedBy = "budgetComponent")
+	@Builder.Default
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	private List<ClaimItem> claimItems = new ArrayList<>();
+
+	public BudgetComponentResponse toResponse() {
+		int usedAmount = claimItems.stream()
+				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
+				.mapToInt(ClaimItem::getAmount)
+				.sum();
+
+		return BudgetComponentResponse.builder()
+				.id(id)
+				.componentName(componentName)
+				.allocatedAmount(allocatedAmount)
+				.maxRate(maxRate)
+				.rateBasis(rateBasis)
+				.description(description)
+				.createdAt(getCreatedAt())
+				.updatedAt(getUpdatedAt())
+				.anggaranId(anggaran.getId())
+				.usedAmount(usedAmount)
+				.remainingAmount(allocatedAmount - usedAmount)
+				.build();
+	}
 
 }

@@ -1,0 +1,11 @@
+package apap.ti._6.simbg_2106638173_be.services;
+
+import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
+import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
+import java.util.List;
+
+public interface BudgetComponentService {
+
+	List<BudgetComponent> findAllByAnggaranId(String anggaranId) throws AnggaranNotFoundException;
+
+}
