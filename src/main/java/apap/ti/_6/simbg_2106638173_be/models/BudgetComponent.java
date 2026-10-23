@@ -36,7 +36,7 @@ public class BudgetComponent extends BaseEntity {
 	@Column(nullable = false, check = @CheckConstraint(name = "budget_component_allocated_amount_positive", constraint = "allocated_amount > 0"))
 	private Integer allocatedAmount;
 
-	@Column(nullable = false)
+	@Column(nullable = false, check = @CheckConstraint(name = "budget_component_max_rate_positive", constraint = "max_rate > 0"))
 	private Integer maxRate;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "budget_component_rate_basis_valid", constraint = "rate_basis IN ('PER_PORSI', 'PER_HARI', 'TOTAL')"))

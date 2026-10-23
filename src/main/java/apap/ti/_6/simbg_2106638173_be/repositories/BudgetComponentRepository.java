@@ -12,4 +12,6 @@ public interface BudgetComponentRepository extends JpaRepository<BudgetComponent
 
 	Optional<BudgetComponent> findByIdAndAnggaran(String id, Anggaran anggaran);
 
+	Optional<BudgetComponent> findTopByOrderByIdDesc();
+
 }
