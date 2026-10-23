@@ -54,11 +54,15 @@ public class BudgetComponent extends BaseEntity {
 	@EqualsAndHashCode.Exclude
 	private List<ClaimItem> claimItems = new ArrayList<>();
 
-	public BudgetComponentResponse toResponse() {
-		int usedAmount = claimItems.stream()
+	public int calculateUsedAmount() {
+		return claimItems.stream()
 				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
 				.mapToInt(ClaimItem::getAmount)
 				.sum();
+	}
+
+	public BudgetComponentResponse toResponse() {
+		int usedAmount = calculateUsedAmount();
 
 		return BudgetComponentResponse.builder()
 				.id(id)
