@@ -1,0 +1,114 @@
+package apap.ti._6.simbg_2106638173_be.exceptions;
+
+import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
+import java.time.OffsetDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+	@ExceptionHandler(ApiException.class)
+	public ResponseEntity<BaseResponse<Void>> handleApiException(ApiException exception) {
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(exception.getStatus().value())
+				.message(exception.getMessage())
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(exception.getStatus()).body(response);
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<BaseResponse<Void>> handleMethodArgumentNotValidException(MethodArgumentNotValidException exception) {
+		String message = String.join(", ", exception.getBindingResult().getFieldErrors().stream()
+				.map(FieldError::getDefaultMessage)
+				.sorted()
+				.toList());
+
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.BAD_REQUEST.value())
+				.message(message)
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<BaseResponse<Void>> handleHttpMessageNotReadableException(HttpMessageNotReadableException exception) {
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.BAD_REQUEST.value())
+				.message("Format request tidak valid")
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<BaseResponse<Void>> handleHttpRequestMethodNotSupportedException(HttpRequestMethodNotSupportedException exception) {
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.METHOD_NOT_ALLOWED.value())
+				.message("Metode " + exception.getMethod() + " tidak didukung")
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(response);
+	}
+
+	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+	public ResponseEntity<BaseResponse<Void>> handleHttpMediaTypeNotSupportedException(HttpMediaTypeNotSupportedException exception) {
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE.value())
+				.message("Content-Type tidak didukung")
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(response);
+	}
+
+	@ExceptionHandler(NoResourceFoundException.class)
+	public ResponseEntity<BaseResponse<Void>> handleNoResourceFoundException(NoResourceFoundException exception) {
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.NOT_FOUND.value())
+				.message("Endpoint tidak ditemukan: /" + exception.getResourcePath())
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+	}
+
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<BaseResponse<Void>> handleException(Exception exception) {
+		log.error("Unexpected error", exception);
+
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.INTERNAL_SERVER_ERROR.value())
+				.message("Terjadi kesalahan pada server")
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+	}
+
+}
