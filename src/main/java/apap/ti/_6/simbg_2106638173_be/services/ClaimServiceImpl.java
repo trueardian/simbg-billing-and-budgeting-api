@@ -2,6 +2,7 @@ package apap.ti._6.simbg_2106638173_be.services;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.InactiveAnggaranException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
@@ -27,6 +28,11 @@ public class ClaimServiceImpl implements ClaimService {
 	@Override
 	public List<Claim> findAll() {
 		return claimRepository.findAllByOrderByIdAsc();
+	}
+
+	@Override
+	public Claim findById(String id) throws ClaimNotFoundException {
+		return claimRepository.findById(id).orElseThrow(() -> new ClaimNotFoundException(id));
 	}
 
 	@Override

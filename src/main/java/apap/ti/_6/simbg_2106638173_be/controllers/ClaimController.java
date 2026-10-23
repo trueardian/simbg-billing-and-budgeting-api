@@ -11,6 +11,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,6 +38,20 @@ public class ClaimController {
 				.message("Claims retrieved successfully")
 				.timestamp(OffsetDateTime.now())
 				.data(claimResponses)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
+	@GetMapping("/{id}")
+	public ResponseEntity<BaseResponse<ClaimResponse>> findById(@PathVariable String id) {
+		Claim claim = claimService.findById(id);
+
+		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
+				.status(HttpStatus.OK.value())
+				.message("Claim retrieved successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(claim.toResponse())
 				.build();
 
 		return ResponseEntity.status(HttpStatus.OK).body(response);
