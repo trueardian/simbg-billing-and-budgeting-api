@@ -1,5 +1,6 @@
 package apap.ti._6.simbg_2106638173_be.models;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -31,5 +32,14 @@ public class Sekolah extends BaseEntity {
 
 	@Column(nullable = false)
 	private String address;
+
+	public SekolahResponse toResponse() {
+		return SekolahResponse.builder()
+				.id(id)
+				.nama(nama)
+				.educationLevel(educationLevel)
+				.address(address)
+				.build();
+	}
 
 }
