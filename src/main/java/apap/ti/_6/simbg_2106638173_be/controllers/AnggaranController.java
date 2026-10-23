@@ -49,7 +49,7 @@ public class AnggaranController {
 
 		BaseResponse<AnggaranResponse> response = BaseResponse.<AnggaranResponse>builder()
 				.status(HttpStatus.OK.value())
-				.message("Anggaran retrived successfully")
+				.message("Anggaran retrieved successfully")
 				.timestamp(OffsetDateTime.now())
 				.data(anggaran.toResponse())
 				.build();
