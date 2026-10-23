@@ -1,18 +1,23 @@
 package apap.ti._6.simbg_2106638173_be.models;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.anggaran.AnggaranResponse;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Data
@@ -43,5 +48,32 @@ public class Anggaran extends BaseEntity {
 	@ManyToOne
 	@JoinColumn(name = "sekolah_id", nullable = false)
 	private Sekolah sekolah;
+
+	@OneToMany(mappedBy = "anggaran")
+	@Builder.Default
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	private List<BudgetComponent> budgetComponents = new ArrayList<>();
+
+	public AnggaranResponse toResponse() {
+		int totalAllocated = budgetComponents.stream()
+				.mapToInt(BudgetComponent::getAllocatedAmount)
+				.sum();
+
+		return AnggaranResponse.builder()
+				.id(id)
+				.startPeriod(startPeriod)
+				.endPeriod(endPeriod)
+				.totalAnggaran(totalAnggaran)
+				.status(status)
+				.description(description)
+				.createdAt(getCreatedAt())
+				.updatedAt(getUpdatedAt())
+				.sekolahId(sekolah.getId())
+				.namaSekolah(sekolah.getNama())
+				.totalAllocated(totalAllocated)
+				.remainingAmount(totalAnggaran - totalAllocated)
+				.build();
+	}
 
 }
