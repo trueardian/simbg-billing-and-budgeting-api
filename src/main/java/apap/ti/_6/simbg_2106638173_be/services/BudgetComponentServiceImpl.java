@@ -1,6 +1,7 @@
 package apap.ti._6.simbg_2106638173_be.services;
 
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.BudgetComponentNotFoundException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
 import apap.ti._6.simbg_2106638173_be.repositories.BudgetComponentRepository;
@@ -26,6 +27,13 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 		Anggaran anggaran = anggaranService.findById(anggaranId);
 
 		return budgetComponentRepository.findAllByAnggaranOrderByIdAsc(anggaran);
+	}
+
+	@Override
+	public BudgetComponent findById(String anggaranId, String id) throws AnggaranNotFoundException, BudgetComponentNotFoundException {
+		Anggaran anggaran = anggaranService.findById(anggaranId);
+
+		return budgetComponentRepository.findByIdAndAnggaran(id, anggaran).orElseThrow(() -> new BudgetComponentNotFoundException(id));
 	}
 
 }

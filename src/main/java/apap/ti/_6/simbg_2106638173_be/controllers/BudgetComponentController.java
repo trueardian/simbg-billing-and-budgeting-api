@@ -39,4 +39,18 @@ public class BudgetComponentController {
 		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
 
+	@GetMapping("/{id}")
+	public ResponseEntity<BaseResponse<BudgetComponentResponse>> findById(@PathVariable String anggaranId, @PathVariable String id) {
+		BudgetComponent budgetComponent = budgetComponentService.findById(anggaranId, id);
+
+		BaseResponse<BudgetComponentResponse> response = BaseResponse.<BudgetComponentResponse>builder()
+				.status(HttpStatus.OK.value())
+				.message("Budget component retrieved successfully")
+				.timestamp(OffsetDateTime.now())
+				.data(budgetComponent.toResponse())
+				.build();
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
 }
