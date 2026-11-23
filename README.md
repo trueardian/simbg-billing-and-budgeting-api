@@ -77,6 +77,10 @@ cp .env.example .env
 
 API berjalan di `http://localhost:8080`. PostgreSQL berjalan di port `15432`. Saat tabel sekolah masih kosong, Seeder mengisi data sekolah secara otomatis.
 
+## Deployment
+
+Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job `build` membuat image dengan Buildah lalu mengirimnya ke Docker Hub. Job `deploy` masuk ke VM lewat SSH, membuat network dan container PostgreSQL bila belum ada, lalu mengganti container aplikasi dengan image yang baru. Semua alamat, nama container, dan kredensial diambil dari variabel CI/CD GitLab.
+
 ## Dokumentasi API
 
 Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8080/docs`.
@@ -121,6 +125,7 @@ Semua respons, termasuk error, memakai bentuk yang sama:
 
 Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang jelas. Berikut keputusan yang saya ambil.
 
+- Soal TK mewajibkan setiap service beserta basis datanya di-deploy lewat CI/CD GitLab, sedangkan P07 menyiapkan database secara manual di VM. Jadi job `deploy` saya buat membuat container database sendiri, tetapi hanya kalau container itu belum ada. Datanya disimpan di named volume dan port database tidak dibuka ke luar VM.
 - Contoh seeder di spesifikasi memakai `schoolType`, padahal tabel atribut dan contoh JSON memakai `educationLevel`. Saya pakai `educationLevel`.
 - Di contoh seeder, jenjang untuk nama sekolah dan jenjang untuk `schoolType` diacak terpisah, jadi bisa muncul "SD Bandung" dengan jenjang SMA. Saya pakai satu jenjang untuk keduanya.
 - Spesifikasi sempat menyebut `ddl-auto: create-drop`, tapi `application.yaml` yang diwajibkan memakai `update`. Saya ikut `application.yaml`, jadi data sekolah tetap ada setelah restart dan hanya di-seed saat tabelnya masih kosong.

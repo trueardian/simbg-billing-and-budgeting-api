@@ -1,0 +1,66 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  STORAGE_DRIVER: vfs
+  BUILDAH_FORMAT: docker
+  BUILDAH_ISOLATION: chroot
+  IMAGE: "docker.io/$DOCKERHUB_USERNAME/$CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
+
+build:
+  stage: build
+  image: quay.io/buildah/stable
+  before_script:
+    - printf 'unqualified-search-registries = ["docker.io"]\nshort-name-mode = "disabled"\n' > /etc/containers/registries.conf
+    - printf '%s' "$DOCKERHUB_PASSWORD" | buildah login -u "$DOCKERHUB_USERNAME" --password-stdin docker.io
+  script:
+    - buildah build --platform=linux/amd64 -t "$IMAGE" .
+    - buildah push "$IMAGE"
+
+deploy:
+  stage: deploy
+  needs:
+    - build
+  only:
+    - main
+  image: alpine:3.23.4
+  resource_group: production
+  before_script:
+    - chmod 400 "$SSH_PRIVATE_KEY"
+    - apk add --no-cache openssh-client
+  script:
+    - |
+      escape() { printf '%s' "$1" | sed "s/'/'\\\\''/g"; }
+      ssh -T -o StrictHostKeyChecking=no -p "$SSH_PORT" -i "$SSH_PRIVATE_KEY" "$SSH_USER@$SSH_HOST" << EOF
+      set -e
+
+      docker network inspect '$DOCKER_NETWORK' > /dev/null 2>&1 || docker network create '$DOCKER_NETWORK'
+      printf '%s' '$(escape "$DOCKERHUB_PASSWORD")' | docker login docker.io -u '$DOCKERHUB_USERNAME' --password-stdin
+
+      docker container inspect '$DB_CONTAINER_NAME' > /dev/null 2>&1 || docker run --detach \
+        --name '$DB_CONTAINER_NAME' \
+        --restart unless-stopped \
+        --network '$DOCKER_NETWORK' \
+        --env POSTGRES_USER='$(escape "$DB_USERNAME")' \
+        --env POSTGRES_PASSWORD='$(escape "$DB_PASSWORD")' \
+        --env POSTGRES_DB='$DB_NAME' \
+        --volume '$DB_VOLUME:/var/lib/postgresql' \
+        postgres:18.6-alpine3.24
+
+      docker container rm -f '$CONTAINER_NAME' || true
+      docker image rm \$(docker image ls --format '{{.Repository}}:{{.Tag}}' \
+        --filter reference='$DOCKERHUB_USERNAME/$CONTAINER_NAME:*') || true
+
+      docker run --detach --pull always \
+        --name '$CONTAINER_NAME' \
+        --restart unless-stopped \
+        --network '$DOCKER_NETWORK' \
+        --publish '$APP_PORT:$APP_PORT' \
+        --env SERVER_PORT='$APP_PORT' \
+        --env DB_URL='jdbc:postgresql://$DB_CONTAINER_NAME:5432/$DB_NAME' \
+        --env DB_USERNAME='$(escape "$DB_USERNAME")' \
+        --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
+        --env ALLOWED_ORIGINS='$(escape "$ALLOWED_ORIGINS")' \
+        '$IMAGE'
+      EOF
