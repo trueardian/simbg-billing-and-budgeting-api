@@ -125,7 +125,8 @@ Semua respons, termasuk error, memakai bentuk yang sama:
 
 Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang jelas. Berikut keputusan yang saya ambil.
 
-- Soal TK mewajibkan setiap service beserta basis datanya di-deploy lewat CI/CD GitLab, sedangkan P07 menyiapkan database secara manual di VM. Jadi job `deploy` saya buat membuat container database sendiri, tetapi hanya kalau container itu belum ada. Datanya disimpan di named volume dan port database tidak dibuka ke luar VM.
+### Tugas Individu
+
 - Contoh seeder di spesifikasi memakai `schoolType`, padahal tabel atribut dan contoh JSON memakai `educationLevel`. Saya pakai `educationLevel`.
 - Di contoh seeder, jenjang untuk nama sekolah dan jenjang untuk `schoolType` diacak terpisah, jadi bisa muncul "SD Bandung" dengan jenjang SMA. Saya pakai satu jenjang untuk keduanya.
 - Spesifikasi sempat menyebut `ddl-auto: create-drop`, tapi `application.yaml` yang diwajibkan memakai `update`. Saya ikut `application.yaml`, jadi data sekolah tetap ada setelah restart dan hanya di-seed saat tabelnya masih kosong.
@@ -148,3 +149,8 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 - Format nomor invoice INV-MBG-TAHUN-NNNN tidak menjelaskan tahun mana yang dipakai. Saya ambil tahun dari `invoiceDate`, dan nomor urut NNNN dimulai lagi dari 0001 setiap tahun.
 - Contoh respons fitur penerbitan invoice tidak memuat `status`, padahal contoh respons daftar dan detail invoice memuatnya. Saya tetap menyertakan `status` agar semua respons invoice punya bentuk yang sama.
 - Contoh respons statistik memakai field `status` untuk bulan penerbitan invoice, misalnya "2024-06-01". Saya ikuti contoh itu: `invoiceStatistics` dikelompokkan per bulan `invoiceDate` dan bulannya ditulis sebagai tanggal 1 di field `status`. `claimStatistics` hanya memuat status DIAJUKAN, DISETUJUI, DITOLAK, dan DIBATALKAN, sesuai contohnya.
+
+### Tugas Kelompok
+
+- Soal TK mewajibkan setiap service beserta basis datanya di-deploy lewat CI/CD GitLab, sedangkan P07 menyiapkan database secara manual di VM. Jadi job `deploy` saya buat membuat container database sendiri, tetapi hanya kalau container itu belum ada. Datanya disimpan di named volume dan port database tidak dibuka ke luar VM.
+- Soal TK meminta endpoint untuk service lain memakai prefix `/api/internal/` dan endpoint lainnya memakai prefix `/api`. Saya tidak menambahkan keduanya dan tetap memakai path endpoint yang sudah ada dari tugas individu. Service ini berjalan di infrastrukturnya sendiri, dan saat dijalankan lokal pun memakai port sendiri, jadi prefix tersebut hanya konvensi tanpa manfaat fungsional. Spesifikasi tugas individu juga tidak memintanya. Saya sudah beri comment di .env.example simbg-fe.
