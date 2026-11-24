@@ -1,0 +1,25 @@
+info:
+  name: 18 Ubah Claim Item
+  type: http
+  seq: 17
+
+http:
+  method: PUT
+  url: "{{api-url}}/claim/CLM0001/item/CLI0001"
+  body:
+    type: json
+    data: |-
+      {
+        "budgetComponentId": "BGC0001",
+        "description": "Nasi kotak 120 porsi",
+        "quantity": 120,
+        "unitPrice": 15000
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

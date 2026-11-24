@@ -1,0 +1,26 @@
+info:
+  name: 08 Tambah Komponen Anggaran
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{api-url}}/anggaran/ANG0001/komponen"
+  body:
+    type: json
+    data: |-
+      {
+        "componentName": "Nasi",
+        "allocatedAmount": 5000000,
+        "maxRate": 15000,
+        "rateBasis": "PER_PORSI",
+        "description": "Nasi untuk makan siang siswa"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

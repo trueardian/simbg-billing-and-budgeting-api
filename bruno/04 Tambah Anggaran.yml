@@ -1,0 +1,27 @@
+info:
+  name: 04 Tambah Anggaran
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{api-url}}/anggaran"
+  body:
+    type: json
+    data: |-
+      {
+        "sekolahId": "SKL0001",
+        "startPeriod": "2026-01-01",
+        "endPeriod": "2026-12-31",
+        "totalAnggaran": 150000000,
+        "status": "AKTIF",
+        "description": "Anggaran MBG tahun 2026"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

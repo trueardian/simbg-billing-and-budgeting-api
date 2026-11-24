@@ -1,0 +1,23 @@
+info:
+  name: 13 Ubah Claim
+  type: http
+  seq: 12
+
+http:
+  method: PUT
+  url: "{{api-url}}/claim/CLM0001"
+  body:
+    type: json
+    data: |-
+      {
+        "claimDate": "2026-05-20",
+        "description": "Claim makan siang bulan Mei (revisi)"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,24 @@
+info:
+  name: 14 Ubah Status Claim
+  type: http
+  seq: 13
+
+http:
+  method: PATCH
+  url: "{{api-url}}/claim/CLM0001/status"
+  body:
+    type: json
+    data: |-
+      {
+        "status": "DIAJUKAN",
+        "approvedBy": null,
+        "rejectedReason": null
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

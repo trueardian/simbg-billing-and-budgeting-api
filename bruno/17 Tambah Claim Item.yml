@@ -1,0 +1,25 @@
+info:
+  name: 17 Tambah Claim Item
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{api-url}}/claim/CLM0001/item"
+  body:
+    type: json
+    data: |-
+      {
+        "budgetComponentId": "BGC0001",
+        "description": "Nasi kotak 100 porsi",
+        "quantity": 100,
+        "unitPrice": 15000
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
