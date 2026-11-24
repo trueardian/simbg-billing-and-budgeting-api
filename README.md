@@ -85,30 +85,30 @@ Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job
 
 Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8085/docs`.
 
-| Method | Path | Keterangan |
-| --- | --- | --- |
-| GET | `/home` | Ringkasan beranda |
-| GET | `/sekolah` | Daftar sekolah |
-| GET | `/anggaran` | Daftar anggaran |
-| GET | `/anggaran/{id}` | Detail anggaran |
-| POST | `/anggaran` | Tambah anggaran |
-| GET | `/anggaran/{anggaranId}/komponen` | Daftar komponen anggaran |
-| GET | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen |
-| POST | `/anggaran/{anggaranId}/komponen` | Tambah komponen |
-| PUT | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen |
-| GET | `/claim` | Daftar claim |
-| GET | `/claim/{id}` | Detail claim |
-| POST | `/claim` | Tambah claim |
-| PUT | `/claim/{id}` | Ubah claim |
-| PATCH | `/claim/{id}/status` | Ubah status claim |
-| GET | `/claim/{claimId}/item` | Daftar item claim |
-| GET | `/claim/{claimId}/item/{id}` | Detail item claim |
-| POST | `/claim/{claimId}/item` | Tambah item claim |
-| PUT | `/claim/{claimId}/item/{id}` | Ubah item claim |
-| GET | `/invoice` | Daftar invoice |
-| GET | `/invoice/{invoiceNumber}` | Detail invoice |
-| POST | `/invoice` | Terbitkan invoice |
-| GET | `/invoice/statistik` | Statistik claim dan invoice |
+| Method | Path                                   | Keterangan                  |
+| ------ | -------------------------------------- | --------------------------- |
+| GET    | `/home`                                | Ringkasan beranda           |
+| GET    | `/sekolah`                             | Daftar sekolah              |
+| GET    | `/anggaran`                            | Daftar anggaran             |
+| GET    | `/anggaran/{id}`                       | Detail anggaran             |
+| POST   | `/anggaran`                            | Tambah anggaran             |
+| GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran    |
+| GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen             |
+| POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen             |
+| PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen               |
+| GET    | `/claim`                               | Daftar claim                |
+| GET    | `/claim/{id}`                          | Detail claim                |
+| POST   | `/claim`                               | Tambah claim                |
+| PUT    | `/claim/{id}`                          | Ubah claim                  |
+| PATCH  | `/claim/{id}/status`                   | Ubah status claim           |
+| GET    | `/claim/{claimId}/item`                | Daftar item claim           |
+| GET    | `/claim/{claimId}/item/{id}`           | Detail item claim           |
+| POST   | `/claim/{claimId}/item`                | Tambah item claim           |
+| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item claim             |
+| GET    | `/invoice`                             | Daftar invoice              |
+| GET    | `/invoice/{invoiceNumber}`             | Detail invoice              |
+| POST   | `/invoice`                             | Terbitkan invoice           |
+| GET    | `/invoice/statistik`                   | Statistik claim dan invoice |
 
 Semua respons, termasuk error, memakai bentuk yang sama:
 
@@ -153,4 +153,4 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 ### Tugas Kelompok
 
 - Soal TK mewajibkan setiap service beserta basis datanya di-deploy lewat CI/CD GitLab, sedangkan P07 menyiapkan database secara manual di VM. Jadi job `deploy` saya buat membuat container database sendiri, tetapi hanya kalau container itu belum ada. Datanya disimpan di named volume dan port database tidak dibuka ke luar VM.
-- Soal TK meminta endpoint untuk service lain memakai prefix `/api/internal/` dan endpoint lainnya memakai prefix `/api`. Saya tidak menambahkan keduanya dan tetap memakai path endpoint yang sudah ada dari tugas individu. Service ini berjalan di infrastrukturnya sendiri, dan saat dijalankan lokal pun memakai port sendiri, jadi prefix tersebut hanya konvensi tanpa manfaat fungsional. Spesifikasi tugas individu juga tidak memintanya. Saya sudah beri comment di .env.example simbg-fe.
+- Soal TK meminta endpoint untuk service lain memakai prefix `/api/internal/` dan endpoint lainnya memakai prefix `/api`. Saya tidak menambahkan keduanya dan tetap memakai path endpoint yang sudah ada dari tugas individu. Service ini berjalan di infrastrukturnya sendiri, dan saat dijalankan lokal pun memakai port sendiri, jadi prefix /api hanya konvensi tanpa manfaat fungsional. Spesifikasi tugas individu juga tidak memintanya. Saya sudah beri comment di .env.example simbg-fe. Dan untuk /internal, dari dokumen tugas, /internal dimaksud untuk endpoint yang dipanggil oleh microservice lain (bukan client) sementara endpoint endpoint saya tidak ada yang dipanggil oleh microservice lain.
