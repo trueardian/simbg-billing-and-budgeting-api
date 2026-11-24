@@ -1,3 +1,6 @@
+server:
+  port: 8085 # saya hardcode saja, sesuai kesepakatan kelompok biar gak perlu konfigurasi env lagi dan terhindar dari kesalahan konfigurasi env
+
 spring:
   config:
     import: optional:file:.env[.properties]

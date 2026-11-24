@@ -75,7 +75,7 @@ cp .env.example .env
 ./gradlew bootRun
 ```
 
-API berjalan di `http://localhost:8080`. PostgreSQL berjalan di port `15432`. Saat tabel sekolah masih kosong, Seeder mengisi data sekolah secara otomatis.
+API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`. Saat tabel sekolah masih kosong, Seeder mengisi data sekolah secara otomatis.
 
 ## Deployment
 
@@ -83,7 +83,7 @@ Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job
 
 ## Dokumentasi API
 
-Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8080/docs`.
+Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8085/docs`.
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
