@@ -11,7 +11,7 @@ public class OpenApiConfig {
 	@Bean
 	public OpenAPI openApi() {
 		return new OpenAPI().info(new Info()
-				.title("SIMBG MBG5: Anggaran dan Tagihan")
+				.title("SIMBG5: Anggaran dan Tagihan")
 				.version("1.0"));
 	}
 

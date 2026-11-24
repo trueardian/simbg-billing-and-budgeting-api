@@ -1,4 +1,4 @@
-# SIMBG MBG5: Anggaran dan Tagihan
+# SIMBG5: Anggaran dan Tagihan
 
 Backend REST API untuk modul Anggaran dan Tagihan pada Sistem Informasi Makan Bergizi Gratis. Alurnya: sekolah punya Anggaran, Anggaran dibagi menjadi Budget Component, pengeluaran dicatat sebagai Claim berisi Claim Item, dan Claim yang disetujui diterbitkan Payment Invoice.
 
