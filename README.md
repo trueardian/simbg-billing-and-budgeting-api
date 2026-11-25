@@ -4,13 +4,14 @@ Backend REST API untuk modul Anggaran dan Tagihan pada Sistem Informasi Makan Be
 
 ## Teknologi
 
-Java 25, Spring Boot 4, Spring Data JPA, PostgreSQL, Lombok, Jakarta Validation, DataFaker, dan springdoc-openapi.
+Java 25, Spring Boot 4, Spring Security (OAuth2 Resource Server), Spring Data JPA, PostgreSQL, Lombok, Jakarta Validation, DataFaker, dan springdoc-openapi.
 
 ## Arsitektur
 
 ```mermaid
 flowchart LR
-    Client[Web / Bruno] --> Controller
+    Client[Web / Bruno] --> Security[Spring Security]
+    Security --> Controller
     Controller --> Service
     Service --> Repository
     Repository --> DB[(PostgreSQL)]
@@ -18,6 +19,7 @@ flowchart LR
     Seeder --> Repository
 ```
 
+- Spring Security memvalidasi JWT dari Profile dan memeriksa role sebelum request sampai ke Controller.
 - Controller menerima request, memvalidasi body dengan `@Valid`, lalu mengubah entitas menjadi DTO lewat `toResponse()`.
 - Service berisi seluruh aturan bisnis. Service hanya memakai repository miliknya sendiri, dan memanggil service lain untuk entitas lain.
 - Repository memakai Spring Data JPA.
@@ -55,7 +57,7 @@ stateDiagram-v2
 
 ```
 src/main/java/.../simbg_2106638173_be
-├── config         CORS dan OpenAPI
+├── config         CORS, OpenAPI, dan keamanan (JWT dan role)
 ├── controllers    endpoint REST
 ├── services       interface dan implementasi aturan bisnis
 ├── repositories   akses database
@@ -80,6 +82,12 @@ Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Prof
 ./gradlew bootRun
 ```
 
+Untuk mencoba endpoint tanpa login ke Profile, buat token uji. Script membaca `JWT_SECRET` dari environment atau `.env`, dan token berlaku 1 jam.
+
+```bash
+python3 generate-jwt.py kepala   # pilihan: admin, koor, kepala
+```
+
 API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`. Saat tabel sekolah masih kosong, Seeder mengisi data sekolah secara otomatis.
 
 ## Deployment
@@ -90,32 +98,34 @@ Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job
 
 Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8085/docs`.
 
-Kirim JWT dari Profile melalui header `Authorization: Bearer <token>`. Di Bruno, isi `simbg5-url` dengan base URL SIMBG5 dan `simbg-token` dengan JWT Profile.
+Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Authorization: Bearer <token>`. Role dibaca dari claim `role`. Di Bruno, isi `simbg5-url` dengan base URL SIMBG5 dan `simbg-token` dengan JWT.
 
-| Method | Path                                   | Keterangan                  |
-| ------ | -------------------------------------- | --------------------------- |
-| GET    | `/home`                                | Ringkasan beranda           |
-| GET    | `/sekolah`                             | Daftar sekolah              |
-| GET    | `/anggaran`                            | Daftar anggaran             |
-| GET    | `/anggaran/{id}`                       | Detail anggaran             |
-| POST   | `/anggaran`                            | Tambah anggaran             |
-| GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran    |
-| GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen             |
-| POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen             |
-| PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen               |
-| GET    | `/claim`                               | Daftar claim                |
-| GET    | `/claim/{id}`                          | Detail claim                |
-| POST   | `/claim`                               | Tambah claim                |
-| PUT    | `/claim/{id}`                          | Ubah claim                  |
-| PATCH  | `/claim/{id}/status`                   | Ubah status claim           |
-| GET    | `/claim/{claimId}/item`                | Daftar item claim           |
-| GET    | `/claim/{claimId}/item/{id}`           | Detail item claim           |
-| POST   | `/claim/{claimId}/item`                | Tambah item claim           |
-| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item claim             |
-| GET    | `/invoice`                             | Daftar invoice              |
-| GET    | `/invoice/{invoiceNumber}`             | Detail invoice              |
-| POST   | `/invoice`                             | Terbitkan invoice           |
-| GET    | `/invoice/statistik`                   | Statistik claim dan invoice |
+| Method | Path                                   | Keterangan                  | Role                                  |
+| ------ | -------------------------------------- | --------------------------- | ------------------------------------- |
+| GET    | `/home`                                | Ringkasan beranda           | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| GET    | `/sekolah`                             | Daftar sekolah              | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| GET    | `/anggaran`                            | Daftar anggaran             | ADMIN, KOORDINATOR_BGN                |
+| GET    | `/anggaran/{id}`                       | Detail anggaran             | ADMIN, KOORDINATOR_BGN                |
+| POST   | `/anggaran`                            | Tambah anggaran             | ADMIN, KOORDINATOR_BGN                |
+| GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran    | ADMIN, KOORDINATOR_BGN                |
+| GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen             | ADMIN, KOORDINATOR_BGN                |
+| POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen             | ADMIN, KOORDINATOR_BGN                |
+| PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen               | ADMIN, KOORDINATOR_BGN                |
+| GET    | `/claim`                               | Daftar claim                | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| GET    | `/claim/{id}`                          | Detail claim                | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| POST   | `/claim`                               | Tambah claim                | ADMIN, KEPALA_SPPG                    |
+| PUT    | `/claim/{id}`                          | Ubah claim                  | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| PATCH  | `/claim/{id}/status`                   | Ubah status claim           | Tergantung status tujuan (lihat bawah) |
+| GET    | `/claim/{claimId}/item`                | Daftar item claim           | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| GET    | `/claim/{claimId}/item/{id}`           | Detail item claim           | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| POST   | `/claim/{claimId}/item`                | Tambah item claim           | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item claim             | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| GET    | `/invoice`                             | Daftar invoice              | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| GET    | `/invoice/{invoiceNumber}`             | Detail invoice              | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG   |
+| POST   | `/invoice`                             | Terbitkan invoice           | ADMIN, KOORDINATOR_BGN                |
+| GET    | `/invoice/statistik`                   | Statistik claim dan invoice | ADMIN, KOORDINATOR_BGN                |
+
+Ubah status claim: DIAJUKAN oleh ADMIN atau KEPALA_SPPG; DIVERIFIKASI, DISETUJUI, dan DITOLAK oleh ADMIN atau KOORDINATOR_BGN; DIBATALKAN oleh ketiga role.
 
 Semua respons, termasuk error, memakai bentuk yang sama:
 
@@ -127,6 +137,26 @@ Semua respons, termasuk error, memakai bentuk yang sama:
   "data": null
 }
 ```
+
+Kasus error yang ditangani:
+
+| Kasus                                         | Status | Message                                                  |
+| --------------------------------------------- | ------ | -------------------------------------------------------- |
+| Tanpa token, atau skema selain Bearer         | 401    | Unauthorized. silakan login terlebih dahulu              |
+| Token rusak, tanda tangan salah, claim kurang | 401    | Token tidak valid. silakan login kembali                 |
+| Token kedaluwarsa                             | 401    | Token kedaluwarsa. silakan login kembali                 |
+| Role tidak diizinkan                          | 403    | Akses ditolak untuk peran Anda                           |
+| Body tidak lolos validasi                     | 400    | Menyebut setiap field yang tidak valid                   |
+| JSON rusak, body kosong, format field salah   | 400    | Menjelaskan bagian request yang salah                    |
+| Data tidak ditemukan                          | 404    | Contoh: Anggaran tidak ditemukan: ANG0099                |
+| Endpoint tidak ada                            | 404    | Endpoint tidak ditemukan: /...                           |
+| Method tidak didukung                         | 405    | Metode ... tidak didukung (header `Allow` berisi method yang boleh) |
+| Accept bukan JSON                             | 406    | Accept tidak didukung, gunakan application/json          |
+| Content-Type bukan JSON                       | 415    | Content-Type tidak didukung, gunakan application/json    |
+| Data bentrok di database                      | 409    | Data bentrok dengan data lain. silakan coba lagi         |
+| Error tak terduga                             | 500    | Terjadi kesalahan pada server                            |
+
+Respons 401 menyertakan header `WWW-Authenticate` sesuai RFC 6750: `Bearer` saat token tidak ada, dan `Bearer error="invalid_token"` saat token tidak valid atau kedaluwarsa.
 
 ## Design Rationale
 
@@ -161,3 +191,7 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 
 - Soal TK mewajibkan setiap service beserta basis datanya di-deploy lewat CI/CD GitLab, sedangkan P07 menyiapkan database secara manual di VM. Jadi job `deploy` saya buat membuat container database sendiri, tetapi hanya kalau container itu belum ada. Datanya disimpan di named volume dan port database tidak dibuka ke luar VM.
 - Soal TK meminta endpoint untuk service lain memakai prefix `/api/internal/` dan endpoint lainnya memakai prefix `/api`. Saya tidak menambahkan keduanya dan tetap memakai path endpoint yang sudah ada dari tugas individu. Service ini berjalan di infrastrukturnya sendiri, dan saat dijalankan lokal pun memakai port sendiri, jadi prefix /api hanya konvensi tanpa manfaat fungsional. Spesifikasi tugas individu juga tidak memintanya. Saya sudah beri comment di .env.example simbg-fe. Dan untuk /internal, dari dokumen tugas, /internal dimaksud untuk endpoint yang dipanggil oleh microservice lain (bukan client) sementara endpoint endpoint saya tidak ada yang dipanggil oleh microservice lain.
+- Soal TK menyebut frontend mengirim JWT lewat header `Authorization: Bearer`. Jadi token hanya dibaca dari header itu, tanpa cookie dan tanpa CSRF.
+- Role dibaca dari claim `role` di JWT dan tidak disimpan di database SIMBG5, karena akun dan role dikelola Profile.
+- Soal SIMBG5 hanya mewajibkan status 401 untuk token yang tidak ada, tidak valid, atau kedaluwarsa, tanpa menentukan teks pesannya. Saya bedakan pesannya supaya pengguna dan developer tahu apakah perlu login, token-nya rusak, atau sesinya habis. Pesan untuk token kosong tetap memakai teks yang dipakai service lain di kelompok.
+- `API_KEY` tidak dipakai karena SIMBG5 tidak punya endpoint internal (lihat poin `/internal` di atas).
