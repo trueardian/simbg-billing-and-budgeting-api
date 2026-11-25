@@ -5,6 +5,7 @@ import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimStatusRequest;
 import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
 import apap.ti._6.simbg_2106638173_be.dto.responses.claim.ClaimResponse;
+import apap.ti._6.simbg_2106638173_be.exceptions.RoleAccessDeniedException;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.services.ClaimService;
 import jakarta.validation.Valid;
@@ -12,6 +13,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -90,7 +93,19 @@ public class ClaimController {
 	}
 
 	@PatchMapping("/{id}/status")
-	public ResponseEntity<BaseResponse<ClaimResponse>> updateStatus(@PathVariable String id, @Valid @RequestBody UpdateClaimStatusRequest request) {
+	public ResponseEntity<BaseResponse<ClaimResponse>> updateStatus(@PathVariable String id,
+			@Valid @RequestBody UpdateClaimStatusRequest request, @AuthenticationPrincipal Jwt actor) {
+		String role = actor.getClaimAsString("role");
+		boolean allowed = switch (request.getStatus()) {
+			case "DIAJUKAN" -> role.equals("ADMIN") || role.equals("KEPALA_SPPG");
+			case "DIVERIFIKASI", "DISETUJUI", "DITOLAK" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN");
+			case "DIBATALKAN" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN") || role.equals("KEPALA_SPPG");
+			default -> false;
+		};
+		if (!allowed) {
+			throw new RoleAccessDeniedException();
+		}
+
 		Claim claim = claimService.updateStatus(id, request);
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()

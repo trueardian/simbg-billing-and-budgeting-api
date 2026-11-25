@@ -21,7 +21,7 @@ flowchart LR
 - Controller menerima request, memvalidasi body dengan `@Valid`, lalu mengubah entitas menjadi DTO lewat `toResponse()`.
 - Service berisi seluruh aturan bisnis. Service hanya memakai repository miliknya sendiri, dan memanggil service lain untuk entitas lain.
 - Repository memakai Spring Data JPA.
-- Semua error dilempar sebagai turunan `ApiException` dan diubah menjadi respons oleh satu `GlobalExceptionHandler`.
+- `GlobalExceptionHandler` menangani error dari controller. Filter Spring Security memakai format respons yang sama untuk error autentikasi dan otorisasi.
 
 ### Entitas
 
@@ -72,6 +72,11 @@ Prasyarat: Java 25 dan Docker.
 ```bash
 docker compose up -d
 cp .env.example .env
+```
+
+Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile.
+
+```bash
 ./gradlew bootRun
 ```
 
@@ -85,7 +90,7 @@ Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job
 
 Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8085/docs`.
 
-Di Bruno, isi `simbg5-url` dengan base URL SIMBG5 dan `simbg-token` dengan JWT Profile.
+Kirim JWT dari Profile melalui header `Authorization: Bearer <token>`. Di Bruno, isi `simbg5-url` dengan base URL SIMBG5 dan `simbg-token` dengan JWT Profile.
 
 | Method | Path                                   | Keterangan                  |
 | ------ | -------------------------------------- | --------------------------- |
