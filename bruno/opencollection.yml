@@ -2,6 +2,10 @@ opencollection: 1.0.0
 
 info:
   name: simbg5
+request:
+  auth:
+    type: bearer
+    token: "{{simbg-token}}"
 config:
   proxy:
     inherit: true

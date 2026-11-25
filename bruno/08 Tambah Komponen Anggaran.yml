@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{api-url}}/anggaran/ANG0001/komponen"
+  url: "{{simbg5-url}}/anggaran/ANG0001/komponen"
   body:
     type: json
     data: |-

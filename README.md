@@ -85,6 +85,8 @@ Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job
 
 Dokumentasi lengkap beserta contoh request dan response tersedia di Swagger UI: `http://localhost:8085/docs`.
 
+Di Bruno, isi `simbg5-url` dengan base URL SIMBG5 dan `simbg-token` dengan JWT Profile.
+
 | Method | Path                                   | Keterangan                  |
 | ------ | -------------------------------------- | --------------------------- |
 | GET    | `/home`                                | Ringkasan beranda           |

@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{api-url}}/invoice/statistik"
+  url: "{{simbg5-url}}/invoice/statistik"
   auth: inherit
 
 settings:

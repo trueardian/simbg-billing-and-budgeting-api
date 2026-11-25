@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{api-url}}/home"
+  url: "{{simbg5-url}}/home"
   auth: inherit
 
 settings:

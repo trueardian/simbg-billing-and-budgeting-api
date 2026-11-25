@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{api-url}}/claim"
+  url: "{{simbg5-url}}/claim"
   auth: inherit
 
 settings:

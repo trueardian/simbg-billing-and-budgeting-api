@@ -5,7 +5,7 @@ info:
 
 http:
   method: PUT
-  url: "{{api-url}}/claim/CLM0001"
+  url: "{{simbg5-url}}/claim/CLM0001"
   body:
     type: json
     data: |-

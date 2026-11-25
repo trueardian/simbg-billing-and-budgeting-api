@@ -5,7 +5,7 @@ info:
 
 http:
   method: PATCH
-  url: "{{api-url}}/claim/CLM0001/status"
+  url: "{{simbg5-url}}/claim/CLM0001/status"
   body:
     type: json
     data: |-

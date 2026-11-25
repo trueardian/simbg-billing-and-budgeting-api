@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{api-url}}/claim"
+  url: "{{simbg5-url}}/claim"
   body:
     type: json
     data: |-
