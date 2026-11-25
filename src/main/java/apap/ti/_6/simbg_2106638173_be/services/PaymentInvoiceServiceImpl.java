@@ -12,6 +12,7 @@ import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.models.PaymentInvoice;
 import apap.ti._6.simbg_2106638173_be.repositories.PaymentInvoiceRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,14 +28,21 @@ public class PaymentInvoiceServiceImpl implements PaymentInvoiceService {
 
 	private final ClaimService claimService;
 
-	public PaymentInvoiceServiceImpl(PaymentInvoiceRepository paymentInvoiceRepository, ClaimService claimService) {
+	private final EntityManager entityManager;
+
+	public PaymentInvoiceServiceImpl(PaymentInvoiceRepository paymentInvoiceRepository, ClaimService claimService, EntityManager entityManager) {
 		this.paymentInvoiceRepository = paymentInvoiceRepository;
 		this.claimService = claimService;
+		this.entityManager = entityManager;
 	}
 
 	@Override
-	public List<PaymentInvoice> findAll() {
-		return paymentInvoiceRepository.findAllByOrderByInvoiceNumberAsc();
+	public List<PaymentInvoice> findAll(String dapurScope) {
+		if (dapurScope == null) {
+			return paymentInvoiceRepository.findAllByOrderByInvoiceNumberAsc();
+		}
+
+		return paymentInvoiceRepository.findAllByClaimDapurIdOrderByInvoiceNumberAsc(dapurScope);
 	}
 
 	@Override
@@ -43,13 +51,21 @@ public class PaymentInvoiceServiceImpl implements PaymentInvoiceService {
 	}
 
 	@Override
-	public PaymentInvoice findByInvoiceNumber(String invoiceNumber) throws PaymentInvoiceNotFoundException {
-		return paymentInvoiceRepository.findById(invoiceNumber).orElseThrow(() -> new PaymentInvoiceNotFoundException(invoiceNumber));
+	public PaymentInvoice findByInvoiceNumber(String invoiceNumber, String dapurScope) throws PaymentInvoiceNotFoundException {
+		return paymentInvoiceRepository.findById(invoiceNumber)
+				.filter(paymentInvoice -> paymentInvoice.getClaim().isVisibleTo(dapurScope))
+				.orElseThrow(() -> new PaymentInvoiceNotFoundException(invoiceNumber));
+	}
+
+	@Override
+	public PaymentInvoice findByInvoiceNumberForUpdate(String invoiceNumber) throws PaymentInvoiceNotFoundException {
+		return paymentInvoiceRepository.findByInvoiceNumberForUpdate(invoiceNumber)
+				.orElseThrow(() -> new PaymentInvoiceNotFoundException(invoiceNumber));
 	}
 
 	@Override
 	public PaymentInvoice create(CreatePaymentInvoiceRequest request) throws ClaimNotFoundException, ClaimNotApprovedException, InvoiceAlreadyIssuedException, InvalidDueDateException {
-		Claim claim = claimService.findById(request.getClaimId());
+		Claim claim = claimService.findById(request.getClaimId(), null);
 
 		if (!claim.getStatus().equals("DISETUJUI")) {
 			throw new ClaimNotApprovedException(claim.getId());
@@ -64,7 +80,7 @@ public class PaymentInvoiceServiceImpl implements PaymentInvoiceService {
 		}
 
 		String prefix = "INV-MBG-" + request.getInvoiceDate().getYear() + "-";
-		String invoiceNumber = IdGenerator.nextId(prefix, paymentInvoiceRepository.findTopByInvoiceNumberStartingWithOrderByInvoiceNumberDesc(prefix).map(PaymentInvoice::getInvoiceNumber));
+		String invoiceNumber = IdGenerator.nextId(prefix, paymentInvoiceRepository.findLastInvoiceNumber(prefix));
 
 		PaymentInvoice paymentInvoice = PaymentInvoice.builder()
 				.invoiceNumber(invoiceNumber)
@@ -74,12 +90,14 @@ public class PaymentInvoiceServiceImpl implements PaymentInvoiceService {
 				.claim(claim)
 				.build();
 
-		return paymentInvoiceRepository.save(paymentInvoice);
+		entityManager.persist(paymentInvoice);
+
+		return paymentInvoice;
 	}
 
 	@Override
 	public StatistikResponse getStatistik() {
-		List<Claim> claims = claimService.findAll();
+		List<Claim> claims = claimService.findAll(null);
 		List<StatistikItemResponse> claimStatistics = new ArrayList<>();
 		for (String status : List.of("DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN")) {
 			long jumlah = 0;

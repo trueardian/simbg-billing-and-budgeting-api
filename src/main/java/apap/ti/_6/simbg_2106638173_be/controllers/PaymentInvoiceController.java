@@ -6,11 +6,14 @@ import apap.ti._6.simbg_2106638173_be.dto.responses.paymentinvoice.PaymentInvoic
 import apap.ti._6.simbg_2106638173_be.dto.responses.paymentinvoice.StatistikResponse;
 import apap.ti._6.simbg_2106638173_be.models.PaymentInvoice;
 import apap.ti._6.simbg_2106638173_be.services.PaymentInvoiceService;
+import apap.ti._6.simbg_2106638173_be.utils.DapurScope;
 import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,8 +32,8 @@ public class PaymentInvoiceController {
 	}
 
 	@GetMapping
-	public ResponseEntity<BaseResponse<List<PaymentInvoiceResponse>>> findAll() {
-		List<PaymentInvoiceResponse> paymentInvoiceResponses = paymentInvoiceService.findAll().stream()
+	public ResponseEntity<BaseResponse<List<PaymentInvoiceResponse>>> findAll(@AuthenticationPrincipal Jwt actor) {
+		List<PaymentInvoiceResponse> paymentInvoiceResponses = paymentInvoiceService.findAll(DapurScope.from(actor)).stream()
 				.map(PaymentInvoice::toResponse)
 				.toList();
 
@@ -57,8 +60,8 @@ public class PaymentInvoiceController {
 	}
 
 	@GetMapping("/{invoiceNumber}")
-	public ResponseEntity<BaseResponse<PaymentInvoiceResponse>> findByInvoiceNumber(@PathVariable String invoiceNumber) {
-		PaymentInvoice paymentInvoice = paymentInvoiceService.findByInvoiceNumber(invoiceNumber);
+	public ResponseEntity<BaseResponse<PaymentInvoiceResponse>> findByInvoiceNumber(@PathVariable String invoiceNumber, @AuthenticationPrincipal Jwt actor) {
+		PaymentInvoice paymentInvoice = paymentInvoiceService.findByInvoiceNumber(invoiceNumber, DapurScope.from(actor));
 
 		BaseResponse<PaymentInvoiceResponse> response = BaseResponse.<PaymentInvoiceResponse>builder()
 				.status(HttpStatus.OK.value())

@@ -1,0 +1,24 @@
+info:
+  name: 23 Catat Pembayaran Invoice
+  type: http
+  seq: 22
+
+http:
+  method: POST
+  url: "{{simbg5-url}}/invoice/INV-MBG-2026-0005/payment"
+  body:
+    type: json
+    data: |-
+      {
+        "amount": 1000000,
+        "paymentDate": "2026-11-25",
+        "referenceNumber": "TRF-BNI-20261125-001"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

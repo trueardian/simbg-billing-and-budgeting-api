@@ -6,6 +6,7 @@ import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.InvalidAnggaranPeriodE
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.repositories.AnggaranRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,8 +17,11 @@ public class AnggaranServiceImpl implements AnggaranService {
 
 	private final AnggaranRepository anggaranRepository;
 
-	public AnggaranServiceImpl(AnggaranRepository anggaranRepository) {
+	private final EntityManager entityManager;
+
+	public AnggaranServiceImpl(AnggaranRepository anggaranRepository, EntityManager entityManager) {
 		this.anggaranRepository = anggaranRepository;
+		this.entityManager = entityManager;
 	}
 
 	@Override
@@ -46,7 +50,7 @@ public class AnggaranServiceImpl implements AnggaranService {
 			throw new InvalidAnggaranPeriodException();
 		}
 
-		String id = IdGenerator.nextId("ANG", anggaranRepository.findTopByOrderByIdDesc().map(Anggaran::getId));
+		String id = IdGenerator.nextId("ANG", anggaranRepository.findLastId());
 
 		Anggaran anggaran = Anggaran.builder()
 				.id(id)
@@ -58,7 +62,9 @@ public class AnggaranServiceImpl implements AnggaranService {
 				.sekolahId(request.getSekolahId())
 				.build();
 
-		return anggaranRepository.save(anggaran);
+		entityManager.persist(anggaran);
+
+		return anggaran;
 	}
 
 }

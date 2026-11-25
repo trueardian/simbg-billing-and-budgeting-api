@@ -4,6 +4,7 @@ import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
 import java.time.OffsetDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -119,6 +120,20 @@ public class GlobalExceptionHandler {
 		BaseResponse<Void> response = BaseResponse.<Void>builder()
 				.status(HttpStatus.CONFLICT.value())
 				.message("Data bentrok dengan data lain. silakan coba lagi")
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+	}
+
+	@ExceptionHandler(ConcurrencyFailureException.class)
+	public ResponseEntity<BaseResponse<Void>> handleConcurrencyFailureException(ConcurrencyFailureException exception) {
+		log.warn("Concurrency failure", exception);
+
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.CONFLICT.value())
+				.message("Data sedang diubah oleh request lain. silakan coba lagi")
 				.timestamp(OffsetDateTime.now())
 				.data(null)
 				.build();

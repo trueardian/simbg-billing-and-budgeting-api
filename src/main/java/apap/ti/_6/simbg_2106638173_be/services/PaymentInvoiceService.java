@@ -12,11 +12,13 @@ import java.util.List;
 
 public interface PaymentInvoiceService {
 
-	List<PaymentInvoice> findAll();
+	List<PaymentInvoice> findAll(String dapurScope);
 
 	List<PaymentInvoice> findAllByClaimSubmittedBy(String submittedBy);
 
-	PaymentInvoice findByInvoiceNumber(String invoiceNumber) throws PaymentInvoiceNotFoundException;
+	PaymentInvoice findByInvoiceNumber(String invoiceNumber, String dapurScope) throws PaymentInvoiceNotFoundException;
+
+	PaymentInvoice findByInvoiceNumberForUpdate(String invoiceNumber) throws PaymentInvoiceNotFoundException;
 
 	PaymentInvoice create(CreatePaymentInvoiceRequest request) throws ClaimNotFoundException, ClaimNotApprovedException, InvoiceAlreadyIssuedException, InvalidDueDateException;
 

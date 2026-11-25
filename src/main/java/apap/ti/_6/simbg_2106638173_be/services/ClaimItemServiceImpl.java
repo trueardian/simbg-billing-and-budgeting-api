@@ -14,6 +14,7 @@ import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.models.ClaimItem;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimItemRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,30 +31,33 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 	private final AnggaranService anggaranService;
 
-	public ClaimItemServiceImpl(ClaimItemRepository claimItemRepository, ClaimService claimService, BudgetComponentService budgetComponentService, AnggaranService anggaranService) {
+	private final EntityManager entityManager;
+
+	public ClaimItemServiceImpl(ClaimItemRepository claimItemRepository, ClaimService claimService, BudgetComponentService budgetComponentService, AnggaranService anggaranService, EntityManager entityManager) {
 		this.claimItemRepository = claimItemRepository;
 		this.claimService = claimService;
 		this.budgetComponentService = budgetComponentService;
 		this.anggaranService = anggaranService;
+		this.entityManager = entityManager;
 	}
 
 	@Override
-	public List<ClaimItem> findAllByClaimId(String claimId) throws ClaimNotFoundException {
-		Claim claim = claimService.findById(claimId);
+	public List<ClaimItem> findAllByClaimId(String claimId, String dapurScope) throws ClaimNotFoundException {
+		Claim claim = claimService.findById(claimId, dapurScope);
 
 		return claimItemRepository.findAllByClaimOrderByIdAsc(claim);
 	}
 
 	@Override
-	public ClaimItem findById(String claimId, String id) throws ClaimNotFoundException, ClaimItemNotFoundException {
-		Claim claim = claimService.findById(claimId);
+	public ClaimItem findById(String claimId, String id, String dapurScope) throws ClaimNotFoundException, ClaimItemNotFoundException {
+		Claim claim = claimService.findById(claimId, dapurScope);
 
 		return claimItemRepository.findByIdAndClaim(id, claim).orElseThrow(() -> new ClaimItemNotFoundException(id));
 	}
 
 	@Override
-	public ClaimItem create(String claimId, CreateClaimItemRequest request) throws ClaimNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
-		Claim claim = claimService.findById(claimId);
+	public ClaimItem create(String claimId, CreateClaimItemRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
+		Claim claim = claimService.findByIdForUpdate(claimId, dapurScope);
 
 		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
 			throw new ClaimNotEditableException();
@@ -77,7 +81,7 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 			throw new AmountExceedsAllocatedAmountException();
 		}
 
-		String id = IdGenerator.nextId("CLI", claimItemRepository.findTopByOrderByIdDesc().map(ClaimItem::getId));
+		String id = IdGenerator.nextId("CLI", claimItemRepository.findLastId());
 
 		ClaimItem claimItem = ClaimItem.builder()
 				.id(id)
@@ -90,19 +94,19 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 				.budgetComponent(budgetComponent)
 				.build();
 
-		ClaimItem savedClaimItem = claimItemRepository.save(claimItem);
+		entityManager.persist(claimItem);
 
-		claim.getClaimItems().add(savedClaimItem);
+		claim.getClaimItems().add(claimItem);
 		claim.setTotalClaim(claim.getClaimItems().stream()
 				.mapToLong(ClaimItem::getAmount)
 				.sum());
 
-		return savedClaimItem;
+		return claimItem;
 	}
 
 	@Override
-	public ClaimItem update(String claimId, String id, UpdateClaimItemRequest request) throws ClaimNotFoundException, ClaimItemNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
-		Claim claim = claimService.findById(claimId);
+	public ClaimItem update(String claimId, String id, UpdateClaimItemRequest request, String dapurScope) throws ClaimNotFoundException, ClaimItemNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
+		Claim claim = claimService.findByIdForUpdate(claimId, dapurScope);
 		anggaranService.findByIdForUpdate(claim.getAnggaran().getId());
 		ClaimItem claimItem = claimItemRepository.findByIdAndClaim(id, claim).orElseThrow(() -> new ClaimItemNotFoundException(id));
 

@@ -15,6 +15,7 @@ import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -28,19 +29,35 @@ public class ClaimServiceImpl implements ClaimService {
 
 	private final AnggaranService anggaranService;
 
-	public ClaimServiceImpl(ClaimRepository claimRepository, AnggaranService anggaranService) {
+	private final EntityManager entityManager;
+
+	public ClaimServiceImpl(ClaimRepository claimRepository, AnggaranService anggaranService, EntityManager entityManager) {
 		this.claimRepository = claimRepository;
 		this.anggaranService = anggaranService;
+		this.entityManager = entityManager;
 	}
 
 	@Override
-	public List<Claim> findAll() {
-		return claimRepository.findAllByOrderByIdAsc();
+	public List<Claim> findAll(String dapurScope) {
+		if (dapurScope == null) {
+			return claimRepository.findAllByOrderByIdAsc();
+		}
+
+		return claimRepository.findAllByDapurIdOrderByIdAsc(dapurScope);
 	}
 
 	@Override
-	public Claim findById(String id) throws ClaimNotFoundException {
-		return claimRepository.findById(id).orElseThrow(() -> new ClaimNotFoundException(id));
+	public Claim findById(String id, String dapurScope) throws ClaimNotFoundException {
+		return claimRepository.findById(id)
+				.filter(claim -> claim.isVisibleTo(dapurScope))
+				.orElseThrow(() -> new ClaimNotFoundException(id));
+	}
+
+	@Override
+	public Claim findByIdForUpdate(String id, String dapurScope) throws ClaimNotFoundException {
+		return claimRepository.findByIdForUpdate(id)
+				.filter(claim -> claim.isVisibleTo(dapurScope))
+				.orElseThrow(() -> new ClaimNotFoundException(id));
 	}
 
 	@Override
@@ -51,7 +68,7 @@ public class ClaimServiceImpl implements ClaimService {
 			throw new InactiveAnggaranException(anggaran.getId());
 		}
 
-		String id = IdGenerator.nextId("CLM", claimRepository.findTopByOrderByIdDesc().map(Claim::getId));
+		String id = IdGenerator.nextId("CLM", claimRepository.findLastId());
 
 		Claim claim = Claim.builder()
 				.id(id)
@@ -64,12 +81,14 @@ public class ClaimServiceImpl implements ClaimService {
 				.anggaran(anggaran)
 				.build();
 
-		return claimRepository.save(claim);
+		entityManager.persist(claim);
+
+		return claim;
 	}
 
 	@Override
-	public Claim update(String id, UpdateClaimRequest request) throws ClaimNotFoundException, ClaimNotEditableException {
-		Claim claim = findById(id);
+	public Claim update(String id, UpdateClaimRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException {
+		Claim claim = findByIdForUpdate(id, dapurScope);
 
 		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
 			throw new ClaimNotEditableException(claim.getStatus());
@@ -82,8 +101,8 @@ public class ClaimServiceImpl implements ClaimService {
 	}
 
 	@Override
-	public Claim updateStatus(String id, UpdateClaimStatusRequest request, String actorId) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, RejectedReasonRequiredException {
-		Claim claim = findById(id);
+	public Claim updateStatus(String id, UpdateClaimStatusRequest request, String actorId, String dapurScope) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, RejectedReasonRequiredException {
+		Claim claim = findByIdForUpdate(id, dapurScope);
 		String currentStatus = claim.getStatus();
 		String newStatus = request.getStatus();
 

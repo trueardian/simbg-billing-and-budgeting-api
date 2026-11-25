@@ -16,7 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -124,6 +126,14 @@ class ErrorResponseTests {
 	}
 
 	@Test
+	void databaseLockFailureIsAConflict() throws Exception {
+		assertError(mvc.perform(asAdmin(get("/test/lock-failure"))),
+				409, "Data sedang diubah oleh request lain. silakan coba lagi");
+		assertError(mvc.perform(asAdmin(get("/test/stale-data"))),
+				409, "Data sedang diubah oleh request lain. silakan coba lagi");
+	}
+
+	@Test
 	void unexpectedErrorDoesNotLeakDetails() throws Exception {
 		assertError(mvc.perform(asAdmin(get("/test/unexpected-error"))), 500, "Terjadi kesalahan pada server");
 	}
@@ -156,6 +166,16 @@ class ErrorResponseTests {
 		@GetMapping("/test/constraint-violation")
 		void constraintViolation() {
 			throw new DataIntegrityViolationException("duplicate key value violates unique constraint \"payment_invoice_pkey\"");
+		}
+
+		@GetMapping("/test/lock-failure")
+		void lockFailure() {
+			throw new CannotAcquireLockException("could not obtain lock on row");
+		}
+
+		@GetMapping("/test/stale-data")
+		void staleData() {
+			throw new OptimisticLockingFailureException("row was updated by another transaction");
 		}
 
 		@GetMapping("/test/unexpected-error")

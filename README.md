@@ -75,14 +75,14 @@ src/main/java/.../simbg_2106638173_be
 
 ## Cara Menjalankan
 
-Prasyarat: Java 25 dan Docker.
+Prasyarat: Java 25 dan Docker. Nama basis datanya `simbg5_db`. Postgres hanya membuat basis data saat volume masih kosong, jadi volume dari konfigurasi lama harus dihapus dulu dengan `docker compose down -v`.
 
 ```bash
 docker compose up -d
 cp .env.example .env
 ```
 
-Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile.
+Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. `API_KEY`, `PROFILE_BASE_URL`, dan `MBG2_BASE_URL` sampai `MBG4_BASE_URL` diwajibkan soal, tetapi belum dibaca aplikasi karena integrasinya belum dikerjakan.
 
 ```bash
 ./gradlew bootRun
@@ -91,11 +91,11 @@ Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Prof
 Untuk mencoba endpoint tanpa login ke Profile, buat token uji. Script membaca `JWT_SECRET` dari environment atau `.env`, dan token berlaku 1 jam. Jika sudah kedaluwarsa, jalankan ulang script.
 
 ```bash
-python3 generate_jwt.py kepala        # sub acak, pilihan role: admin, koor, kepala
-python3 generate_jwt.py kepala demo   # sub sama dengan akun di data seed
+python3 generate_jwt.py kepala        # sub acak, pilihan role: admin, koor, kepala, gizi, petugas, operator
+python3 generate_jwt.py kepala demo   # sub sama dengan akun di data seed, hanya admin, koor, kepala
 ```
 
-Mode biasa membuat `sub` acak, jadi pengguna tersebut tidak punya data sendiri di data seed. Mode `demo` memakai akun data seed yang juga dibuat oleh seed Profile: `USR0001` (admin), `USR0003` (dummy_koordinator_bgn), dan `USR0004` (dummy_kepala_sppg). Jadi claim, persetujuan, dan invoice milik akun tersebut langsung tampil, misalnya di `/home` untuk Kepala SPPG. Token `kepala` di kedua mode membawa `dapurId` `DPR0001`, seperti token Kepala SPPG dari Profile.
+Mode biasa membuat `sub` acak, jadi pengguna tersebut tidak punya data sendiri di data seed. Mode `demo` memakai akun data seed yang juga dibuat oleh seed Profile: `USR0001` (admin), `USR0003` (dummy_koordinator_bgn), dan `USR0004` (dummy_kepala_sppg). Jadi claim, persetujuan, dan invoice milik akun tersebut langsung tampil, misalnya di `/home` untuk Kepala SPPG. Token `kepala` di kedua mode membawa `dapurId` `DPR0001`, seperti token Kepala SPPG dari Profile. Token `gizi` dan `petugas` juga membawanya. Role `gizi`, `petugas`, dan `operator` tidak punya akses ke SIMBG5, jadi tokennya untuk mengetes 403.
 
 API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`.
 
@@ -106,9 +106,30 @@ Saat aplikasi start, Seeder mengisi data contoh yang konsisten dengan aturan bis
 
 Start berikutnya tidak menambah data. Pelaku pada data seed memakai ID akun seed Profile, ditambah tiga akun (`USR9001` sampai `USR9003`) yang belum ada di Profile.
 
+## Tes
+
+```bash
+./gradlew test
+```
+
+Tes memakai H2 di memori. Cek coverage Jacoco ikut dijalankan dan build gagal jika line coverage di bawah 80%. Laporannya ada di `build/reports/jacoco/test/html/index.html`.
+
+Skenario konkurensi dan lock juga bisa dijalankan ke PostgreSQL. Tes ini terpisah dari `./gradlew test` dan hanya membaca tiga environment variable berikut, bukan `.env`:
+
+```bash
+POSTGRES_TEST_URL='jdbc:postgresql://<host>/<database>?sslmode=require' \
+POSTGRES_TEST_USERNAME='<username>' \
+POSTGRES_TEST_PASSWORD='<password>' \
+./gradlew postgresTest
+```
+
+Tabelnya dibuat di skema `simbg5_test` dan dihapus lagi setelah tes, jadi data di skema `public` tidak disentuh. User database butuh izin membuat skema. Untuk Neon, pakai host tanpa `-pooler` karena tes menyetel `lock_timeout` per sesi. Untuk PostgreSQL dari `docker-compose.yml`, URL-nya `jdbc:postgresql://localhost:15432/simbg5_db`.
+
 ## Deployment
 
-Setiap push ke `main` menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job `build` membuat image dengan Buildah lalu mengirimnya ke Docker Hub. Job `deploy` masuk ke VM lewat SSH, membuat network dan container PostgreSQL bila belum ada, lalu mengganti container aplikasi dengan image yang baru. Semua alamat, nama container, dan kredensial diambil dari variabel CI/CD GitLab.
+Setiap push menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job `test` menjalankan tes beserta cek coverage, dan job berikutnya tidak jalan jika gagal. Job `build` membuat image dengan Buildah lalu mengirimnya ke Docker Hub. Job `deploy` hanya jalan di `main`, masuk ke VM lewat SSH, membuat network dan container PostgreSQL bila belum ada, lalu mengganti container aplikasi dengan image yang baru. Semua alamat, nama container, dan kredensial diambil dari variabel CI/CD GitLab.
+
+Waktu yang dicatat aplikasi (`createdAt`, `submittedAt`, `approvedAt`, dan sejenisnya) disimpan tanpa zona waktu dan mengikuti zona JVM. Image menyetel `TZ=Asia/Jakarta`, jadi di container semuanya WIB. Saat dijalankan tanpa container, zonanya mengikuti komputer.
 
 ## Dokumentasi API
 
@@ -120,28 +141,41 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 | ------ | -------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------- |
 | GET    | `/home`                                | Ringkasan beranda (invoice KEPALA_SPPG hanya dari claim yang ia ajukan) | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/sekolah`                             | Daftar ID sekolah yang punya anggaran (sampai integrasi SIMBG2)         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| GET    | `/anggaran`                            | Daftar anggaran                                                         | ADMIN, KOORDINATOR_BGN                 |
-| GET    | `/anggaran/{id}`                       | Detail anggaran                                                         | ADMIN, KOORDINATOR_BGN                 |
+| GET    | `/anggaran`                            | Daftar anggaran                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| GET    | `/anggaran/{id}`                       | Detail anggaran                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/anggaran`                            | Tambah anggaran                                                         | ADMIN, KOORDINATOR_BGN                 |
-| GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran                                                | ADMIN, KOORDINATOR_BGN                 |
-| GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen                                                         | ADMIN, KOORDINATOR_BGN                 |
+| GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran                                                | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen                                                         | ADMIN, KOORDINATOR_BGN                 |
 | PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen                                                           | ADMIN, KOORDINATOR_BGN                 |
 | GET    | `/claim`                               | Daftar claim                                                            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/claim/{id}`                          | Detail claim                                                            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/claim`                               | Tambah claim                                                            | ADMIN, KEPALA_SPPG                     |
-| PUT    | `/claim/{id}`                          | Ubah claim                                                              | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| PUT    | `/claim/{id}`                          | Ubah claim                                                              | ADMIN, KEPALA_SPPG                     |
 | PATCH  | `/claim/{id}/status`                   | Ubah status claim                                                       | Tergantung status tujuan (lihat bawah) |
 | GET    | `/claim/{claimId}/item`                | Daftar item claim                                                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/claim/{claimId}/item/{id}`           | Detail item claim                                                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| POST   | `/claim/{claimId}/item`                | Tambah item claim                                                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item claim                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| POST   | `/claim/{claimId}/item`                | Tambah item claim                                                       | ADMIN, KEPALA_SPPG                     |
+| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item claim                                                         | ADMIN, KEPALA_SPPG                     |
 | GET    | `/invoice`                             | Daftar invoice                                                          | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| GET    | `/invoice/{invoiceNumber}`             | Detail invoice beserta pembayaran                                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| GET    | `/invoice/{invoiceNumber}`             | Detail invoice beserta claim dasar dan pembayaran                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/invoice`                             | Terbitkan invoice                                                       | ADMIN, KOORDINATOR_BGN                 |
+| POST   | `/invoice/{invoiceNumber}/payment`     | Catat pembayaran invoice                                                | ADMIN, KOORDINATOR_BGN                 |
 | GET    | `/invoice/statistik`                   | Statistik claim dan invoice                                             | ADMIN, KOORDINATOR_BGN                 |
 
-Ubah status claim: DIAJUKAN oleh ADMIN atau KEPALA_SPPG; DISETUJUI dan DITOLAK oleh ADMIN atau KOORDINATOR_BGN; DIBATALKAN oleh ketiga role. Pengaju, penyetuju, dan penolak diisi dari `sub` di JWT. `dapurId` claim baru diisi dari klaim `dapurId` di JWT.
+Ubah status claim: DIAJUKAN oleh ADMIN atau KEPALA_SPPG; DISETUJUI, DITOLAK, dan DIBATALKAN oleh ADMIN atau KOORDINATOR_BGN. Pengaju, penyetuju, dan penolak diisi dari `sub` di JWT. `dapurId` claim baru diisi dari klaim `dapurId` di JWT.
+
+KEPALA_SPPG hanya melihat dan mengubah claim, item, dan invoice milik dapurnya. Data dapur lain dijawab 404. Token KEPALA_SPPG tanpa klaim `dapurId` dijawab 401.
+
+Body catat pembayaran invoice, responsnya invoice terbaru:
+
+```json
+{
+  "amount": 1000000,
+  "paymentDate": "2026-11-25",
+  "referenceNumber": "TRF-BNI-20261125-001"
+}
+```
 
 Semua respons, termasuk error, memakai bentuk yang sama:
 
@@ -170,6 +204,8 @@ Kasus error yang ditangani:
 | Accept bukan JSON                             | 406    | Accept tidak didukung, gunakan application/json          |
 | Content-Type bukan JSON                       | 415    | Content-Type tidak didukung, gunakan application/json    |
 | Data bentrok di database                      | 409    | Data bentrok dengan data lain. silakan coba lagi         |
+| Gagal mengunci data atau konflik konkurensi   | 409    | Data sedang diubah oleh request lain. silakan coba lagi  |
+| Nomor referensi pembayaran sudah dipakai      | 409    | Contoh: Nomor referensi sudah pernah dicatat: TRF-001    |
 | Error tak terduga                             | 500    | Terjadi kesalahan pada server                            |
 
 Respons 401 menyertakan header `WWW-Authenticate` sesuai RFC 6750: `Bearer` saat token tidak ada, dan `Bearer error="invalid_token"` saat token tidak valid atau kedaluwarsa.
@@ -225,20 +261,29 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 - Backlog ANG4 meminta validasi alokasi aman terhadap transaksi bersamaan. Jadi tambah dan ubah komponen, serta tambah dan ubah item claim, mengunci baris anggaran terkait (`PESSIMISTIC_WRITE`) sebelum menghitung alokasi dan pemakaian.
 - Referensi ke data service lain saya tambahkan sekarang tanpa validasi ke service pemiliknya: `bahanBakuId` pada komponen, `pesananId` pada item claim (untuk klaim pengadaan dari SIMBG4), dan `dapurId` pada claim yang diisi dari token. `bahanBakuId` dan `pesananId` opsional karena tidak semua komponen berasal dari bahan baku (FE ANG6 menyebut "bahan baku terkait jika ada") dan tidak semua item berasal dari pesanan. Claim yang dibuat ADMIN tidak punya `dapurId` karena token ADMIN tidak membawanya. Sumber bahan baku (SIMBG1 atau SIMBG4) belum disepakati.
 - Integrasi ke SIMBG1, SIMBG2, dan SIMBG4 dikerjakan terpisah. Daftar pekerjaannya ada di bagian [Integration Note](#integration-note).
-- Fitur Bukti Pengeluaran (hanya ada di soal, tanpa PBI) serta endpoint pembayaran invoice dan denda insiden belum dikerjakan. Entitas pembayaran dan denda sudah ada dan diisi Seeder.
+- Endpoint denda insiden belum dikerjakan. Entitas denda sudah ada dan diisi Seeder.
+- Bukti Pengeluaran dan Evaluasi Penggunaan Anggaran belum dikerjakan karena hanya ada di soal dan tidak punya PBI. Evaluasi Ketepatan Layanan juga belum dikerjakan karena tidak punya PBI dan datanya dari SIMBG3, sedangkan kontrak endpoint-nya belum ada (sheet Integrasi tidak punya baris SIMBG5 dengan SIMBG3).
 - Perubahan model ini tidak disertai migrasi data karena database di VM dan lokal dikosongkan. `ddl-auto: update` tidak menghapus tabel dan kolom lama, jadi database lama harus dikosongkan dulu sebelum aplikasi dijalankan.
 - Seeder tidak lagi membuat sekolah, jadi DataFaker tidak dipakai lagi. Data anggaran sampai pembayaran saling bergantung, jadi diisi bersama saat tabel anggaran kosong. Denda tidak bergantung pada data lain, jadi diisi saat tabel denda kosong.
+- Backlog ANG2 dan ANG3 tidak memberi Kepala SPPG akses ke anggaran, padahal Kepala SPPG harus memilih anggaran dan komponen saat membuat claim. Jadi KEPALA_SPPG saya izinkan membaca daftar dan detail anggaran serta komponennya. Ini menyimpang dari role di ANG2 dan ANG3. Tambah dan ubah tetap hanya ADMIN dan KOORDINATOR_BGN.
+- Backlog ANG23 meminta pengguna hanya melihat data dalam scope dapurnya, tanpa menentukan status untuk data dapur lain. Jadi claim dan invoice dapur lain saya jawab 404, bukan 403, supaya keberadaan datanya tidak bocor. Claim tanpa `dapurId` (dibuat ADMIN) tidak terlihat oleh Kepala SPPG.
+- Soal tidak menentukan perlakuan token KEPALA_SPPG tanpa `dapurId`. Token seperti itu saya anggap tidak valid (401), sama seperti token yang claim wajibnya kurang, supaya Kepala SPPG tidak pernah membaca semua dapur atau membuat claim tanpa dapur.
+- Soal melarang data tidak konsisten tetapi tidak mengatur request bersamaan. Jadi ubah claim, ubah status, serta tambah dan ubah item mengunci baris claim, dan pencatatan pembayaran mengunci baris invoice (`PESSIMISTIC_WRITE`). Request kedua menunggu lalu diperiksa terhadap data terbaru, sehingga ditolak dengan aturan bisnis yang berlaku. Kegagalan lock dari database dijawab 409.
+- Nomor urut ID diambil dari ID terpanjang lalu terbesar supaya tetap benar setelah 9999. Entitas baru disimpan dengan `persist`, bukan `save`, supaya tidak pernah menimpa baris lain. Jika dua request bersamaan mendapat ID yang sama, salah satunya dijawab 409 dan bisa diulang.
+- Backlog ANG4 tidak mengatur penurunan `maxRate`. Jadi ubah komponen ditolak jika `maxRate` baru lebih kecil dari `unitPrice` item claim yang masih dihitung ke `usedAmount`, supaya item yang sudah ada tidak melanggar tarif maksimum.
+- Backlog ANG7 tidak menentukan path pencatatan pembayaran. Saya pakai `POST /invoice/{invoiceNumber}/payment` dengan `amount`, `paymentDate`, dan `referenceNumber`, mengikuti nama field pembayaran di respons invoice. Nomor referensi yang sudah dipakai diperiksa lebih dulu (409) supaya kiriman ulang terbaca sebagai duplikat, baru kemudian invoice yang sudah LUNAS dan nominal di atas sisa tagihan (400).
+- Backlog ANG7 tidak mengatur batas tanggal pembayaran. Jadi `paymentDate` wajib diisi tetapi tidak dibandingkan dengan tanggal invoice atau hari ini.
+- Backlog ANG7 meminta detail invoice menampilkan claim dasarnya tanpa menentukan bentuknya. Saya tambahkan `claimStatus`, `claimSubmittedBy`, `claimApprovedBy`, `claimApprovedAt`, dan `anggaranId` di respons invoice, sejajar dengan `claimId` dan `claimDate` yang sudah ada.
 
 ## Integration Note
 
 Pekerjaan integrasi yang ditunda. Setiap entri punya komentar `// Integrasi` di lokasi yang disebut.
 
 - `models/Anggaran.java`, field `sekolahId` (SIMBG2): `AnggaranServiceImpl.create` memeriksa sekolah lewat `GET /api/internal/sekolah/{sekolahId}`. 404 jika tidak ditemukan, 503 jika SIMBG2 tidak tersedia, dan anggaran tidak disimpan.
-- `dto/responses/anggaran/AnggaranResponse.java`, field `sekolahId` (SIMBG2): tambahkan `namaSekolah` dari `GET /api/internal/sekolah/{sekolahId}`, atau dari `GET /api/internal/sekolah` untuk daftar anggaran. 503 jika SIMBG2 tidak tersedia.
+- `dto/responses/anggaran/AnggaranResponse.java`, field `sekolahId` (SIMBG2): tambahkan `namaSekolah` dari `GET /api/internal/sekolah/{sekolahId}`, atau dari `GET /api/internal/sekolah` untuk daftar anggaran. Jika SIMBG2 tidak tersedia, daftar dan detail anggaran tetap dikembalikan dari data lokal dengan `namaSekolah` kosong, bukan 503. 503 hanya untuk membuat anggaran. `GET /home` juga tetap jalan dari data lokal: jumlah sekolahnya adalah sekolah yang tersedia di SIMBG5 (ANG8).
 - `controllers/SekolahController.java`, `findAll` (SIMBG2): ambil daftar sekolah dari `GET /api/internal/sekolah`, tambahkan nama, jenjang, dan alamat ke `SekolahResponse`, dan tambahkan detail sekolah lewat `GET /api/internal/sekolah/{sekolahId}` (ANG1). 503 jika SIMBG2 tidak tersedia.
-- `services/HomeServiceImpl.java`, `getSummary` (SIMBG2): hitung jumlah sekolah dari `GET /api/internal/sekolah`. 503 jika SIMBG2 tidak tersedia.
 - `models/BudgetComponent.java`, field `bahanBakuId` (SIMBG1 atau SIMBG4, belum disepakati): `BudgetComponentServiceImpl.create` dan `update` memeriksa bahan baku lewat endpoint internal bahan baku milik service yang disepakati, misalnya `GET /api/internal/bahan-baku` di SIMBG1. Tolak bahan baku yang tidak ada atau nonaktif, dan isi `componentName` dari nama bahan baku (ANG3, ANG4).
 - `models/ClaimItem.java`, field `pesananId` (SIMBG4): `ClaimItemServiceImpl.create` dan `update` memeriksa pesanan lewat `GET /api/internal/pesanan/{id}`. Pesanan harus SELESAI atau DITUTUP, `dapurId`-nya sama dengan `Claim.dapurId`, `amount` tidak melebihi total nilai diterima, dan satu pesanan tidak boleh diklaim dua kali. 404 jika tidak ditemukan, 503 jika SIMBG4 tidak tersedia.
-- `models/Claim.java`, field `dapurId` (SIMBG4, SIMBG3): `dapurId` menjadi filter `GET /api/internal/pesanan?dapurId={dapurId}` saat memilih pesanan untuk klaim pengadaan. Tentukan sumber `dapurId` untuk claim yang dibuat ADMIN, misalnya pilihan dapur dari `GET /api/dapur` di SIMBG3.
+- `models/Claim.java`, field `dapurId` (SIMBG4, SIMBG3): `dapurId` menjadi filter `GET /api/internal/pesanan?dapurId={dapurId}` saat memilih pesanan untuk klaim pengadaan. Tentukan sumber `dapurId` untuk claim yang dibuat ADMIN, misalnya pilihan dapur dari `GET /api/dapur` di SIMBG3. FE tidak boleh memanggil `/api/internal` SIMBG4, jadi SIMBG5 perlu menyediakan endpoint publik (proxy) untuk daftar dan detail pesanan, misalnya `GET /pesanan` dan `GET /pesanan/{id}`, yang meneruskan ke `GET /api/internal/pesanan` dan `GET /api/internal/pesanan/{id}`. SIMBG4 hanya mengembalikan pesanan SELESAI atau DITUTUP, bisa difilter dengan `dapurId` dan rentang tanggal, dan `nilaiDiterima` adalah `jumlahDiterima × hargaSatuan`. Untuk KEPALA_SPPG, `dapurId` diambil dari token.
 - `models/DendaInsiden.java`, field `laporanInsidenId` (SIMBG2): saat endpoint penetapan denda dibuat, periksa laporan lewat `GET /api/internal/insiden/{id}`. Tolak laporan yang tidak ditemukan (404), kembalikan 503 jika SIMBG2 tidak tersedia, dan isi `sekolahId` dari laporan tersebut.
 - `utils/Seeder.java`, konstanta ID referensi: ganti dengan ID dari seed service pemiliknya. Sekolah dari SIMBG2 (`GET /api/internal/sekolah`), dapur dari SIMBG3 (`GET /api/dapur`, sama dengan `dapurId` akun Kepala SPPG di Profile), bahan baku dari SIMBG1 atau SIMBG4, pesanan SELESAI atau DITUTUP dari SIMBG4 dengan `dapurId` dan nilai diterima yang cocok, dan laporan insiden dari SIMBG2 dengan `sekolahId` yang cocok. Akun `USR0001`, `USR0003`, dan `USR0004` sudah sama dengan seed Profile. `USR9001` sampai `USR9003` (koordinator kedua dan Kepala SPPG untuk `DPR0002` dan `DPR0003`) belum ada di Profile, jadi akunnya perlu ditambahkan di seed Profile lalu ID-nya dipakai di sini.

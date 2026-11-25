@@ -8,6 +8,7 @@ import apap.ti._6.simbg_2106638173_be.dto.responses.claim.ClaimResponse;
 import apap.ti._6.simbg_2106638173_be.exceptions.RoleAccessDeniedException;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.services.ClaimService;
+import apap.ti._6.simbg_2106638173_be.utils.DapurScope;
 import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -35,8 +36,8 @@ public class ClaimController {
 	}
 
 	@GetMapping
-	public ResponseEntity<BaseResponse<List<ClaimResponse>>> findAll() {
-		List<ClaimResponse> claimResponses = claimService.findAll().stream()
+	public ResponseEntity<BaseResponse<List<ClaimResponse>>> findAll(@AuthenticationPrincipal Jwt actor) {
+		List<ClaimResponse> claimResponses = claimService.findAll(DapurScope.from(actor)).stream()
 				.map(Claim::toResponse)
 				.toList();
 
@@ -51,8 +52,8 @@ public class ClaimController {
 	}
 
 	@GetMapping("/{id}")
-	public ResponseEntity<BaseResponse<ClaimResponse>> findById(@PathVariable String id) {
-		Claim claim = claimService.findById(id);
+	public ResponseEntity<BaseResponse<ClaimResponse>> findById(@PathVariable String id, @AuthenticationPrincipal Jwt actor) {
+		Claim claim = claimService.findById(id, DapurScope.from(actor));
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
 				.status(HttpStatus.OK.value())
@@ -79,8 +80,8 @@ public class ClaimController {
 	}
 
 	@PutMapping("/{id}")
-	public ResponseEntity<BaseResponse<ClaimResponse>> update(@PathVariable String id, @Valid @RequestBody UpdateClaimRequest request) {
-		Claim claim = claimService.update(id, request);
+	public ResponseEntity<BaseResponse<ClaimResponse>> update(@PathVariable String id, @Valid @RequestBody UpdateClaimRequest request, @AuthenticationPrincipal Jwt actor) {
+		Claim claim = claimService.update(id, request, DapurScope.from(actor));
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
 				.status(HttpStatus.OK.value())
@@ -98,15 +99,14 @@ public class ClaimController {
 		String role = actor.getClaimAsString("role");
 		boolean allowed = switch (request.getStatus()) {
 			case "DIAJUKAN" -> role.equals("ADMIN") || role.equals("KEPALA_SPPG");
-			case "DISETUJUI", "DITOLAK" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN");
-			case "DIBATALKAN" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN") || role.equals("KEPALA_SPPG");
+			case "DISETUJUI", "DITOLAK", "DIBATALKAN" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN");
 			default -> false;
 		};
 		if (!allowed) {
 			throw new RoleAccessDeniedException();
 		}
 
-		Claim claim = claimService.updateStatus(id, request, actor.getSubject());
+		Claim claim = claimService.updateStatus(id, request, actor.getSubject(), DapurScope.from(actor));
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
 				.status(HttpStatus.OK.value())

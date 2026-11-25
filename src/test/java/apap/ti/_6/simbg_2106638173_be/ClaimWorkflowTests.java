@@ -72,9 +72,10 @@ class ClaimWorkflowTests {
 
 	@Test
 	void submissionRecordsTheSubmitterFromTheToken() throws Exception {
-		changeStatus("CLM0004", "KEPALA_SPPG", KEPALA_SPPG_ID, """
-				{"status":"DIAJUKAN"}
-				""")
+		mvc.perform(as(patch("/claim/CLM0004/status"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0001")
+				.content("""
+						{"status":"DIAJUKAN"}
+						"""))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.status").value("DIAJUKAN"))
 				.andExpect(jsonPath("$.data.submittedBy").value(KEPALA_SPPG_ID))

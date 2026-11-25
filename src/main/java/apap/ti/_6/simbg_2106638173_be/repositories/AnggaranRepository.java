@@ -12,7 +12,8 @@ public interface AnggaranRepository extends JpaRepository<Anggaran, String> {
 
 	List<Anggaran> findAllByOrderByIdAsc();
 
-	Optional<Anggaran> findTopByOrderByIdDesc();
+	@Query("SELECT anggaran.id FROM Anggaran anggaran ORDER BY LENGTH(anggaran.id) DESC, anggaran.id DESC LIMIT 1")
+	Optional<String> findLastId();
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT anggaran FROM Anggaran anggaran WHERE anggaran.id = :id")

@@ -80,14 +80,14 @@ class TugasKelompokModelTests {
 
 	@Test
 	void claimItemStoresPesananId() throws Exception {
-		mvc.perform(as(post("/claim/CLM0004/item"), "KEPALA_SPPG").content("""
+		mvc.perform(as(post("/claim/CLM0004/item"), "ADMIN").content("""
 				{"budgetComponentId":"BGC0005","description":"Pembelian beras 500 kg","quantity":1,"unitPrice":6750000,"pesananId":"PO0006"}
 				"""))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.pesananId").value("PO0006"))
 				.andExpect(jsonPath("$.data.amount").value(6_750_000));
 
-		mvc.perform(as(put("/claim/CLM0004/item/CLI0011"), "KEPALA_SPPG").content("""
+		mvc.perform(as(put("/claim/CLM0004/item/CLI0011"), "ADMIN").content("""
 				{"budgetComponentId":"BGC0001","description":"Paket makan siang","quantity":6000,"unitPrice":9500,"pesananId":"PO0007"}
 				"""))
 				.andExpect(status().isOk())
@@ -175,6 +175,7 @@ class TugasKelompokModelTests {
 				.subject(subject)
 				.expiresAt(Instant.now().plusSeconds(60))
 				.claim("role", role)
+				.claim("dapurId", "DPR0001")
 				.build();
 		SecretKeySpec key = new SecretKeySpec(JWT_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
 		String jwt = NimbusJwtEncoder.withSecretKey(key).build()

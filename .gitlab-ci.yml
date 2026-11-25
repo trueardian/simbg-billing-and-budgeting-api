@@ -1,4 +1,5 @@
 stages:
+  - test
   - build
   - deploy
 
@@ -7,6 +8,12 @@ variables:
   BUILDAH_FORMAT: docker
   BUILDAH_ISOLATION: chroot
   IMAGE: "docker.io/$DOCKERHUB_USERNAME/$CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
+
+test:
+  stage: test
+  image: docker.io/library/eclipse-temurin:25-jdk
+  script:
+    - ./gradlew --no-daemon test
 
 build:
   stage: build

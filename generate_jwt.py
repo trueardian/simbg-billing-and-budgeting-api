@@ -19,6 +19,9 @@ def main():
         "admin": "ADMIN",
         "koor": "KOORDINATOR_BGN",
         "kepala": "KEPALA_SPPG",
+        "gizi": "AHLI_GIZI",
+        "petugas": "PETUGAS_SPPG",
+        "operator": "OPERATOR_SEKOLAH",
     }
     demo_accounts = {
         "admin": {"sub": "USR0001", "username": "admin", "nama": "Administrator"},
@@ -29,6 +32,8 @@ def main():
     parser.add_argument("role", choices=roles)
     parser.add_argument("mode", nargs="?", choices=["demo"], help="pakai akun data seed untuk role tersebut")
     args = parser.parse_args()
+    if args.mode == "demo" and args.role not in demo_accounts:
+        parser.error("Mode demo hanya untuk role admin, koor, dan kepala.")
 
     secret = os.environ.get("JWT_SECRET")
     if secret is None:
@@ -61,7 +66,7 @@ def main():
         "iat": now,
         "exp": now + 3600,
     }
-    if args.role == "kepala":
+    if args.role in ["kepala", "gizi", "petugas"]:
         claims["dapurId"] = "DPR0001"
     header = base64url(b'{"alg":"HS256","typ":"JWT"}')
     payload = base64url(json.dumps(claims).encode("utf-8"))

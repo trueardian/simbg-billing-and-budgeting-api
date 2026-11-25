@@ -69,8 +69,16 @@ public class SecurityConfig {
 		JwtClaimValidator<String> subjectValidator = new JwtClaimValidator<>(JwtClaimNames.SUB, StringUtils::hasText);
 		JwtClaimValidator<Object> roleValidator = new JwtClaimValidator<>("role",
 				role -> role instanceof String text && StringUtils.hasText(text));
+		OAuth2TokenValidator<Jwt> kepalaSppgDapurValidator = jwt -> {
+			Object dapurId = jwt.getClaim("dapurId");
+			if (!"KEPALA_SPPG".equals(jwt.getClaim("role")) || dapurId instanceof String text && StringUtils.hasText(text)) {
+				return OAuth2TokenValidatorResult.success();
+			}
+			return OAuth2TokenValidatorResult.failure(
+					new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, INVALID_TOKEN_MESSAGE, null));
+		};
 		decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(expiryPresentValidator, notExpiredValidator,
-				subjectValidator, roleValidator));
+				subjectValidator, roleValidator, kepalaSppgDapurValidator));
 		return decoder;
 	}
 
@@ -111,10 +119,13 @@ public class SecurityConfig {
 						.jwt(jwt -> jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtConverter)))
 				.authorizeHttpRequests(requests -> requests
 						.requestMatchers("/docs", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
-						.requestMatchers("/anggaran/**", "/invoice/statistik").hasAnyRole("ADMIN", "KOORDINATOR_BGN")
-						.requestMatchers(HttpMethod.POST, "/invoice").hasAnyRole("ADMIN", "KOORDINATOR_BGN")
-						.requestMatchers(HttpMethod.POST, "/claim").hasAnyRole("ADMIN", "KEPALA_SPPG")
-						.requestMatchers("/sekolah", "/home", "/claim/**", "/invoice/**")
+						.requestMatchers(HttpMethod.POST, "/anggaran", "/anggaran/*/komponen", "/invoice", "/invoice/*/payment")
+						.hasAnyRole("ADMIN", "KOORDINATOR_BGN")
+						.requestMatchers(HttpMethod.PUT, "/anggaran/*/komponen/*").hasAnyRole("ADMIN", "KOORDINATOR_BGN")
+						.requestMatchers(HttpMethod.POST, "/claim", "/claim/*/item").hasAnyRole("ADMIN", "KEPALA_SPPG")
+						.requestMatchers(HttpMethod.PUT, "/claim/*", "/claim/*/item/*").hasAnyRole("ADMIN", "KEPALA_SPPG")
+						.requestMatchers("/invoice/statistik").hasAnyRole("ADMIN", "KOORDINATOR_BGN")
+						.requestMatchers("/sekolah", "/home", "/anggaran/**", "/claim/**", "/invoice/**")
 						.hasAnyRole("ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG")
 						.anyRequest().authenticated())
 				.build();

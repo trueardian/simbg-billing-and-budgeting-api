@@ -14,12 +14,12 @@ import java.util.List;
 
 public interface ClaimItemService {
 
-	List<ClaimItem> findAllByClaimId(String claimId) throws ClaimNotFoundException;
+	List<ClaimItem> findAllByClaimId(String claimId, String dapurScope) throws ClaimNotFoundException;
 
-	ClaimItem findById(String claimId, String id) throws ClaimNotFoundException, ClaimItemNotFoundException;
+	ClaimItem findById(String claimId, String id, String dapurScope) throws ClaimNotFoundException, ClaimItemNotFoundException;
 
-	ClaimItem create(String claimId, CreateClaimItemRequest request) throws ClaimNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException;
+	ClaimItem create(String claimId, CreateClaimItemRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException;
 
-	ClaimItem update(String claimId, String id, UpdateClaimItemRequest request) throws ClaimNotFoundException, ClaimItemNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException;
+	ClaimItem update(String claimId, String id, UpdateClaimItemRequest request, String dapurScope) throws ClaimNotFoundException, ClaimItemNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException;
 
 }

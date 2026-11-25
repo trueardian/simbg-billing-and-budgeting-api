@@ -40,6 +40,17 @@ public class PaymentInvoiceResponse {
 
 	private LocalDate claimDate;
 
+	private String claimStatus;
+
+	private String claimSubmittedBy;
+
+	private String claimApprovedBy;
+
+	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
+	private LocalDateTime claimApprovedAt;
+
+	private String anggaranId;
+
 	private List<ClaimItemResponse> claimItems;
 
 	private List<InvoicePaymentResponse> payments;

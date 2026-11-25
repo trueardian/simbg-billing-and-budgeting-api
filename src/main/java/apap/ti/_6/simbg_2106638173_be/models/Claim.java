@@ -63,7 +63,9 @@ public class Claim extends BaseEntity {
 
 	// Integrasi SIMBG4: dapurId menjadi filter GET /api/internal/pesanan?dapurId={dapurId} saat memilih pesanan untuk klaim
 	// pengadaan. Claim yang dibuat ADMIN tidak punya dapurId karena token ADMIN tidak membawanya. Tentukan sumbernya saat
-	// integrasi, misalnya pilihan dapur dari GET /api/dapur di SIMBG3.
+	// integrasi, misalnya pilihan dapur dari GET /api/dapur di SIMBG3. FE tidak boleh memanggil /api/internal SIMBG4, jadi
+	// SIMBG5 perlu menyediakan endpoint publik daftar dan detail pesanan yang meneruskan GET /api/internal/pesanan dan
+	// GET /api/internal/pesanan/{id}.
 	private String dapurId;
 
 	@ManyToOne
@@ -79,6 +81,10 @@ public class Claim extends BaseEntity {
 
 	public boolean isFinallyRejected() {
 		return status.equals("DITOLAK") && rejectionCount >= MAX_REJECTIONS;
+	}
+
+	public boolean isVisibleTo(String dapurScope) {
+		return dapurScope == null || dapurScope.equals(dapurId);
 	}
 
 	public ClaimResponse toResponse() {

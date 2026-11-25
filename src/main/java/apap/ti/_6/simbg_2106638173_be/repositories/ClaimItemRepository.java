@@ -5,6 +5,7 @@ import apap.ti._6.simbg_2106638173_be.models.ClaimItem;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ClaimItemRepository extends JpaRepository<ClaimItem, String> {
 
@@ -12,6 +13,7 @@ public interface ClaimItemRepository extends JpaRepository<ClaimItem, String> {
 
 	Optional<ClaimItem> findByIdAndClaim(String id, Claim claim);
 
-	Optional<ClaimItem> findTopByOrderByIdDesc();
+	@Query("SELECT claimItem.id FROM ClaimItem claimItem ORDER BY LENGTH(claimItem.id) DESC, claimItem.id DESC LIMIT 1")
+	Optional<String> findLastId();
 
 }

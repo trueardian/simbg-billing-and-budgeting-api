@@ -6,10 +6,12 @@ import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundExcept
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationBelowUsedAmountException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationExceedsTotalAnggaranException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.BudgetComponentNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.MaxRateBelowUsedUnitPriceException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
 import apap.ti._6.simbg_2106638173_be.repositories.BudgetComponentRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,9 +24,12 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 
 	private final AnggaranService anggaranService;
 
-	public BudgetComponentServiceImpl(BudgetComponentRepository budgetComponentRepository, AnggaranService anggaranService) {
+	private final EntityManager entityManager;
+
+	public BudgetComponentServiceImpl(BudgetComponentRepository budgetComponentRepository, AnggaranService anggaranService, EntityManager entityManager) {
 		this.budgetComponentRepository = budgetComponentRepository;
 		this.anggaranService = anggaranService;
+		this.entityManager = entityManager;
 	}
 
 	@Override
@@ -53,7 +58,7 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 			throw new AllocationExceedsTotalAnggaranException();
 		}
 
-		String id = IdGenerator.nextId("BGC", budgetComponentRepository.findTopByOrderByIdDesc().map(BudgetComponent::getId));
+		String id = IdGenerator.nextId("BGC", budgetComponentRepository.findLastId());
 
 		BudgetComponent budgetComponent = BudgetComponent.builder()
 				.id(id)
@@ -66,11 +71,13 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 				.anggaran(anggaran)
 				.build();
 
-		return budgetComponentRepository.save(budgetComponent);
+		entityManager.persist(budgetComponent);
+
+		return budgetComponent;
 	}
 
 	@Override
-	public BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException {
+	public BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException, MaxRateBelowUsedUnitPriceException {
 		Anggaran anggaran = anggaranService.findByIdForUpdate(anggaranId);
 		BudgetComponent budgetComponent = budgetComponentRepository.findByIdAndAnggaran(id, anggaran).orElseThrow(() -> new BudgetComponentNotFoundException(id));
 
@@ -85,6 +92,11 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 
 		if (request.getAllocatedAmount() < budgetComponent.calculateUsedAmount()) {
 			throw new AllocationBelowUsedAmountException();
+		}
+
+		long highestUsedUnitPrice = budgetComponent.calculateHighestUsedUnitPrice();
+		if (request.getMaxRate() < highestUsedUnitPrice) {
+			throw new MaxRateBelowUsedUnitPriceException(highestUsedUnitPrice);
 		}
 
 		budgetComponent.setComponentName(request.getComponentName());

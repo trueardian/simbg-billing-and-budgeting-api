@@ -33,7 +33,7 @@ public class AnggaranResponse {
 	private LocalDateTime updatedAt;
 
 	// Integrasi SIMBG2: tambahkan namaSekolah dari GET /api/internal/sekolah/{sekolahId} (atau daftar GET /api/internal/sekolah
-	// untuk daftar anggaran). Kembalikan 503 jika SIMBG2 tidak tersedia.
+	// untuk daftar anggaran). Jika SIMBG2 tidak tersedia, kosongkan namaSekolah dan tetap kembalikan data anggaran lokal.
 	private String sekolahId;
 
 	private Long totalAllocated;

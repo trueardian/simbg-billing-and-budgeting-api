@@ -16,14 +16,16 @@ import java.util.List;
 
 public interface ClaimService {
 
-	List<Claim> findAll();
+	List<Claim> findAll(String dapurScope);
 
-	Claim findById(String id) throws ClaimNotFoundException;
+	Claim findById(String id, String dapurScope) throws ClaimNotFoundException;
+
+	Claim findByIdForUpdate(String id, String dapurScope) throws ClaimNotFoundException;
 
 	Claim create(CreateClaimRequest request, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException;
 
-	Claim update(String id, UpdateClaimRequest request) throws ClaimNotFoundException, ClaimNotEditableException;
+	Claim update(String id, UpdateClaimRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException;
 
-	Claim updateStatus(String id, UpdateClaimStatusRequest request, String actorId) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, RejectedReasonRequiredException;
+	Claim updateStatus(String id, UpdateClaimStatusRequest request, String actorId, String dapurScope) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, RejectedReasonRequiredException;
 
 }

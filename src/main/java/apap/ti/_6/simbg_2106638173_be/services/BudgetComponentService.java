@@ -6,6 +6,7 @@ import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundExcept
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationBelowUsedAmountException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationExceedsTotalAnggaranException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.BudgetComponentNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.MaxRateBelowUsedUnitPriceException;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
 import java.util.List;
 
@@ -17,6 +18,6 @@ public interface BudgetComponentService {
 
 	BudgetComponent create(String anggaranId, CreateBudgetComponentRequest request) throws AnggaranNotFoundException, AllocationExceedsTotalAnggaranException;
 
-	BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException;
+	BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException, MaxRateBelowUsedUnitPriceException;
 
 }

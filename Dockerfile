@@ -15,6 +15,8 @@ FROM docker.io/library/eclipse-temurin:25-jre
 
 WORKDIR /app
 
+ENV TZ=Asia/Jakarta
+
 COPY --from=build --chown=10001:10001 /app/app.jar ./app.jar
 
 USER 10001:10001

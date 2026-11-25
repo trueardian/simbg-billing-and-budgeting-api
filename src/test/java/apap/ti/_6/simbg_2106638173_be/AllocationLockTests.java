@@ -64,7 +64,7 @@ class AllocationLockTests {
 		firstSaved.await();
 		Future<?> second = executor.submit(() -> budgetComponentService.create("ANG0004", createComponent(200_000_000L)));
 
-		assertThrows(TimeoutException.class, () -> second.get(500, TimeUnit.MILLISECONDS));
+		assertBlocked(second);
 		releaseFirst.countDown();
 		first.get();
 		ExecutionException failure = assertThrows(ExecutionException.class, second::get);
@@ -77,18 +77,22 @@ class AllocationLockTests {
 		CountDownLatch releaseFirst = new CountDownLatch(1);
 
 		Future<?> first = executor.submit(() -> transactionTemplate.executeWithoutResult(transaction -> {
-			claimItemService.create("CLM0004", createClaimItem("BGC0002", 1_000, 3_500L));
+			claimItemService.create("CLM0004", createClaimItem("BGC0002", 1_000, 3_500L), null);
 			firstSaved.countDown();
 			await(releaseFirst);
 		}));
 		firstSaved.await();
 		Future<?> second = executor.submit(() -> budgetComponentService.update("ANG0001", "BGC0002", updateComponent(57_000_000L)));
 
-		assertThrows(TimeoutException.class, () -> second.get(500, TimeUnit.MILLISECONDS));
+		assertBlocked(second);
 		releaseFirst.countDown();
 		first.get();
 		ExecutionException failure = assertThrows(ExecutionException.class, second::get);
 		assertInstanceOf(AllocationBelowUsedAmountException.class, failure.getCause());
+	}
+
+	void assertBlocked(Future<?> future) throws Exception {
+		assertThrows(TimeoutException.class, () -> future.get(500, TimeUnit.MILLISECONDS));
 	}
 
 	private static void await(CountDownLatch latch) {

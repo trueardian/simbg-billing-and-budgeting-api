@@ -31,7 +31,7 @@ public class HomeServiceImpl implements HomeService {
 		if (role.equals("KEPALA_SPPG")) {
 			paymentInvoices = paymentInvoiceService.findAllByClaimSubmittedBy(actorId);
 		} else {
-			paymentInvoices = paymentInvoiceService.findAll();
+			paymentInvoices = paymentInvoiceService.findAll(null);
 		}
 
 		long totalNominalInvoice = 0;
@@ -39,8 +39,6 @@ public class HomeServiceImpl implements HomeService {
 			totalNominalInvoice += paymentInvoice.getTotalAmount();
 		}
 
-		// Integrasi SIMBG2: hitung jumlah sekolah dari GET /api/internal/sekolah, bukan dari sekolahId yang dipakai Anggaran.
-		// Kembalikan 503 jika SIMBG2 tidak tersedia.
 		long jumlahSekolah = anggaranService.findAllSekolahIds().size();
 
 		return HomeResponse.builder()

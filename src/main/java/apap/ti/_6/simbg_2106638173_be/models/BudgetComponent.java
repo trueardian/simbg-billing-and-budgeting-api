@@ -11,6 +11,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -60,11 +61,22 @@ public class BudgetComponent extends BaseEntity {
 	private List<ClaimItem> claimItems = new ArrayList<>();
 
 	public long calculateUsedAmount() {
-		return claimItems.stream()
-				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
-				.filter(claimItem -> !claimItem.getClaim().isFinallyRejected())
+		return usedClaimItems()
 				.mapToLong(ClaimItem::getAmount)
 				.sum();
+	}
+
+	public long calculateHighestUsedUnitPrice() {
+		return usedClaimItems()
+				.mapToLong(ClaimItem::getUnitPrice)
+				.max()
+				.orElse(0);
+	}
+
+	private Stream<ClaimItem> usedClaimItems() {
+		return claimItems.stream()
+				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
+				.filter(claimItem -> !claimItem.getClaim().isFinallyRejected());
 	}
 
 	public BudgetComponentResponse toResponse() {

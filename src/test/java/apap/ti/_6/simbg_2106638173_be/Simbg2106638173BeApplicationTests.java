@@ -2,7 +2,9 @@ package apap.ti._6.simbg_2106638173_be;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -88,6 +91,34 @@ class Simbg2106638173BeApplicationTests {
 			response.andExpect(status().is2xxSuccessful());
 		} else {
 			assertSecurityError(response, 403, FORBIDDEN_MESSAGE);
+		}
+	}
+
+	@ParameterizedTest(name = "HEAD {0} sebagai AHLI_GIZI")
+	@ValueSource(strings = { "/home", "/sekolah", "/anggaran", "/anggaran/ANG0001/komponen", "/claim", "/claim/CLM0004/item",
+			"/invoice", "/invoice/statistik" })
+	void headRequestsFollowTheSameRoleRules(String path) throws Exception {
+		mvc.perform(head(path).header(HttpHeaders.AUTHORIZATION, bearer("AHLI_GIZI")))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void rejectsAKepalaSppgTokenWithoutDapur() throws Exception {
+		for (Object dapurId : new Object[] { null, "", 7 }) {
+			JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
+					.subject(ACCOUNT_ID)
+					.expiresAt(Instant.now().plusSeconds(60))
+					.claim("role", KEPALA_SPPG);
+			if (dapurId != null) {
+				claims.claim("dapurId", dapurId);
+			}
+
+			assertSecurityError(mvc.perform(post("/claim")
+					.header(HttpHeaders.AUTHORIZATION, "Bearer " + sign(JWT_SECRET, claims.build()))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"anggaranId":"ANG0001","claimDate":"2026-11-01"}
+							""")), 401, INVALID_TOKEN_MESSAGE);
 		}
 	}
 
@@ -222,14 +253,14 @@ class Simbg2106638173BeApplicationTests {
 				""";
 		return Stream.of(
 				new Endpoint(HttpMethod.GET, "/sekolah", null, SIMBG5_ROLES),
-				new Endpoint(HttpMethod.GET, "/anggaran", null, ADMIN_AND_COORDINATOR),
-				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001", null, ADMIN_AND_COORDINATOR),
+				new Endpoint(HttpMethod.GET, "/anggaran", null, SIMBG5_ROLES),
+				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/anggaran", """
 						{"sekolahId":"SKL0001","startPeriod":"2028-01-01","endPeriod":"2028-06-30",
 						 "totalAnggaran":5000000,"status":"AKTIF"}
 						""", ADMIN_AND_COORDINATOR),
-				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001/komponen", null, ADMIN_AND_COORDINATOR),
-				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001/komponen/BGC0001", null, ADMIN_AND_COORDINATOR),
+				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001/komponen", null, SIMBG5_ROLES),
+				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001/komponen/BGC0001", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/anggaran/ANG0001/komponen", """
 						{"componentName":"Komponen test","allocatedAmount":1000,"maxRate":100,"rateBasis":"PER_PORSI"}
 						""", ADMIN_AND_COORDINATOR),
@@ -243,11 +274,11 @@ class Simbg2106638173BeApplicationTests {
 						""", ADMIN_AND_HEAD),
 				new Endpoint(HttpMethod.PUT, "/claim/CLM0004", """
 						{"claimDate":"2026-11-01"}
-						""", SIMBG5_ROLES),
+						""", ADMIN_AND_HEAD),
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004/item", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004/item/CLI0011", null, SIMBG5_ROLES),
-				new Endpoint(HttpMethod.POST, "/claim/CLM0004/item", claimItem, SIMBG5_ROLES),
-				new Endpoint(HttpMethod.PUT, "/claim/CLM0004/item/CLI0011", claimItem, SIMBG5_ROLES),
+				new Endpoint(HttpMethod.POST, "/claim/CLM0004/item", claimItem, ADMIN_AND_HEAD),
+				new Endpoint(HttpMethod.PUT, "/claim/CLM0004/item/CLI0011", claimItem, ADMIN_AND_HEAD),
 				new Endpoint(HttpMethod.PATCH, "/claim/CLM0004/status", """
 						{"status":"DIAJUKAN"}
 						""", ADMIN_AND_HEAD),
@@ -259,11 +290,14 @@ class Simbg2106638173BeApplicationTests {
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.PATCH, "/claim/CLM0004/status", """
 						{"status":"DIBATALKAN"}
-						""", SIMBG5_ROLES),
+						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.GET, "/invoice", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/invoice/INV-MBG-2026-0001", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/invoice", """
 						{"claimId":"CLM0007","invoiceDate":"2026-10-01","dueDate":"2026-11-01"}
+						""", ADMIN_AND_COORDINATOR),
+				new Endpoint(HttpMethod.POST, "/invoice/INV-MBG-2026-0005/payment", """
+						{"amount":1000,"paymentDate":"2026-11-25","referenceNumber":"TRF-TEST-001"}
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.GET, "/home", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/invoice/statistik", null, ADMIN_AND_COORDINATOR));
