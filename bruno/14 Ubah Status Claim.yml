@@ -5,13 +5,12 @@ info:
 
 http:
   method: PATCH
-  url: "{{simbg5-url}}/claim/CLM0001/status"
+  url: "{{simbg5-url}}/claim/CLM0004/status"
   body:
     type: json
     data: |-
       {
         "status": "DIAJUKAN",
-        "approvedBy": null,
         "rejectedReason": null
       }
   auth: inherit

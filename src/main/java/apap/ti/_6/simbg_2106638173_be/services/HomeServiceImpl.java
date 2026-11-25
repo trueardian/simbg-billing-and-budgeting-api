@@ -11,33 +11,40 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class HomeServiceImpl implements HomeService {
 
-	private final SekolahService sekolahService;
-
 	private final AnggaranService anggaranService;
 
 	private final PaymentInvoiceService paymentInvoiceService;
 
-	public HomeServiceImpl(SekolahService sekolahService, AnggaranService anggaranService, PaymentInvoiceService paymentInvoiceService) {
-		this.sekolahService = sekolahService;
+	public HomeServiceImpl(AnggaranService anggaranService, PaymentInvoiceService paymentInvoiceService) {
 		this.anggaranService = anggaranService;
 		this.paymentInvoiceService = paymentInvoiceService;
 	}
 
 	@Override
-	public HomeResponse getSummary() {
+	public HomeResponse getSummary(String role, String actorId) {
 		long totalAnggaran = 0;
 		for (Anggaran anggaran : anggaranService.findAll()) {
 			totalAnggaran += anggaran.getTotalAnggaran();
 		}
 
-		List<PaymentInvoice> paymentInvoices = paymentInvoiceService.findAll();
+		List<PaymentInvoice> paymentInvoices;
+		if (role.equals("KEPALA_SPPG")) {
+			paymentInvoices = paymentInvoiceService.findAllByClaimSubmittedBy(actorId);
+		} else {
+			paymentInvoices = paymentInvoiceService.findAll();
+		}
+
 		long totalNominalInvoice = 0;
 		for (PaymentInvoice paymentInvoice : paymentInvoices) {
 			totalNominalInvoice += paymentInvoice.getTotalAmount();
 		}
 
+		// Integrasi SIMBG2: hitung jumlah sekolah dari GET /api/internal/sekolah, bukan dari sekolahId yang dipakai Anggaran.
+		// Kembalikan 503 jika SIMBG2 tidak tersedia.
+		long jumlahSekolah = anggaranService.findAllSekolahIds().size();
+
 		return HomeResponse.builder()
-				.jumlahSekolah(sekolahService.findAll().size())
+				.jumlahSekolah(jumlahSekolah)
 				.totalAnggaran(totalAnggaran)
 				.jumlahInvoice(paymentInvoices.size())
 				.totalNominalInvoice(totalNominalInvoice)

@@ -2,8 +2,7 @@ package apap.ti._6.simbg_2106638173_be.controllers;
 
 import apap.ti._6.simbg_2106638173_be.dto.responses.BaseResponse;
 import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
-import apap.ti._6.simbg_2106638173_be.models.Sekolah;
-import apap.ti._6.simbg_2106638173_be.services.SekolahService;
+import apap.ti._6.simbg_2106638173_be.services.AnggaranService;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -16,16 +15,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/sekolah")
 public class SekolahController {
 
-	private final SekolahService sekolahService;
+	private final AnggaranService anggaranService;
 
-	public SekolahController(SekolahService sekolahService) {
-		this.sekolahService = sekolahService;
+	public SekolahController(AnggaranService anggaranService) {
+		this.anggaranService = anggaranService;
 	}
 
+	// Integrasi SIMBG2: ambil daftar sekolah dari GET /api/internal/sekolah, bukan dari sekolahId yang dipakai Anggaran.
+	// Tambahkan nama sekolah, jenjang, dan alamat ke SekolahResponse, tambahkan detail sekolah lewat
+	// GET /api/internal/sekolah/{sekolahId} (404 jika tidak ditemukan), dan kembalikan 503 jika SIMBG2 tidak tersedia.
 	@GetMapping
 	public ResponseEntity<BaseResponse<List<SekolahResponse>>> findAll() {
-		List<SekolahResponse> sekolahResponses = sekolahService.findAll().stream()
-				.map(Sekolah::toResponse)
+		List<SekolahResponse> sekolahResponses = anggaranService.findAllSekolahIds().stream()
+				.map(sekolahId -> SekolahResponse.builder().id(sekolahId).build())
 				.toList();
 
 		BaseResponse<List<SekolahResponse>> response = BaseResponse.<List<SekolahResponse>>builder()

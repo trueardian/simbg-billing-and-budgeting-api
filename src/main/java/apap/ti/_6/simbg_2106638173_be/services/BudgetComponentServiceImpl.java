@@ -43,10 +43,10 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 
 	@Override
 	public BudgetComponent create(String anggaranId, CreateBudgetComponentRequest request) throws AnggaranNotFoundException, AllocationExceedsTotalAnggaranException {
-		Anggaran anggaran = anggaranService.findById(anggaranId);
+		Anggaran anggaran = anggaranService.findByIdForUpdate(anggaranId);
 
-		int totalAllocated = anggaran.getBudgetComponents().stream()
-				.mapToInt(BudgetComponent::getAllocatedAmount)
+		long totalAllocated = anggaran.getBudgetComponents().stream()
+				.mapToLong(BudgetComponent::getAllocatedAmount)
 				.sum();
 
 		if (request.getAllocatedAmount() > anggaran.getTotalAnggaran() - totalAllocated) {
@@ -62,6 +62,7 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 				.maxRate(request.getMaxRate())
 				.rateBasis(request.getRateBasis())
 				.description(request.getDescription())
+				.bahanBakuId(request.getBahanBakuId())
 				.anggaran(anggaran)
 				.build();
 
@@ -70,12 +71,12 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 
 	@Override
 	public BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException {
-		BudgetComponent budgetComponent = findById(anggaranId, id);
-		Anggaran anggaran = budgetComponent.getAnggaran();
+		Anggaran anggaran = anggaranService.findByIdForUpdate(anggaranId);
+		BudgetComponent budgetComponent = budgetComponentRepository.findByIdAndAnggaran(id, anggaran).orElseThrow(() -> new BudgetComponentNotFoundException(id));
 
-		int totalAllocatedByOtherComponents = anggaran.getBudgetComponents().stream()
+		long totalAllocatedByOtherComponents = anggaran.getBudgetComponents().stream()
 				.filter(otherBudgetComponent -> !otherBudgetComponent.getId().equals(id))
-				.mapToInt(BudgetComponent::getAllocatedAmount)
+				.mapToLong(BudgetComponent::getAllocatedAmount)
 				.sum();
 
 		if (request.getAllocatedAmount() > anggaran.getTotalAnggaran() - totalAllocatedByOtherComponents) {
@@ -91,6 +92,7 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 		budgetComponent.setMaxRate(request.getMaxRate());
 		budgetComponent.setRateBasis(request.getRateBasis());
 		budgetComponent.setDescription(request.getDescription());
+		budgetComponent.setBahanBakuId(request.getBahanBakuId());
 
 		return budgetComponentRepository.save(budgetComponent);
 	}

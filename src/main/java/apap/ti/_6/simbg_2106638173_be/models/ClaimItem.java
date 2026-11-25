@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "claim_item")
+@Table(name = "claim_item", check = @CheckConstraint(name = "claim_item_amount_valid", constraint = "amount = quantity * unit_price"))
 public class ClaimItem {
 
 	@Id
@@ -31,10 +31,16 @@ public class ClaimItem {
 	private Integer quantity;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "claim_item_unit_price_positive", constraint = "unit_price > 0"))
-	private Integer unitPrice;
+	private Long unitPrice;
 
 	@Column(nullable = false)
-	private Integer amount;
+	private Long amount;
+
+	// Integrasi SIMBG4: ClaimItemServiceImpl.create dan update harus memeriksa pesananId lewat GET /api/internal/pesanan/{id}.
+	// Pesanan harus berstatus SELESAI atau DITUTUP, dapurId-nya sama dengan Claim.dapurId, amount tidak melebihi total nilai
+	// diterima, dan satu pesanan tidak boleh diklaim dua kali. Kembalikan 404 jika pesanan tidak ditemukan dan 503 jika SIMBG4
+	// tidak tersedia.
+	private String pesananId;
 
 	@ManyToOne
 	@JoinColumn(name = "claim_id", nullable = false)
@@ -51,6 +57,7 @@ public class ClaimItem {
 				.quantity(quantity)
 				.unitPrice(unitPrice)
 				.amount(amount)
+				.pesananId(pesananId)
 				.claimId(claim.getId())
 				.budgetComponentId(budgetComponent.getId())
 				.componentName(budgetComponent.getComponentName())

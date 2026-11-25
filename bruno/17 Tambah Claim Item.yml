@@ -5,15 +5,16 @@ info:
 
 http:
   method: POST
-  url: "{{simbg5-url}}/claim/CLM0001/item"
+  url: "{{simbg5-url}}/claim/CLM0004/item"
   body:
     type: json
     data: |-
       {
-        "budgetComponentId": "BGC0001",
-        "description": "Nasi kotak 100 porsi",
-        "quantity": 100,
-        "unitPrice": 15000
+        "budgetComponentId": "BGC0005",
+        "description": "Pembelian beras 500 kg",
+        "quantity": 1,
+        "unitPrice": 6750000,
+        "pesananId": "PO0006"
       }
   auth: inherit
 

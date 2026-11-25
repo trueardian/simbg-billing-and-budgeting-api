@@ -17,13 +17,15 @@ public class BudgetComponentResponse {
 
 	private String componentName;
 
-	private Integer allocatedAmount;
+	private Long allocatedAmount;
 
-	private Integer maxRate;
+	private Long maxRate;
 
 	private String rateBasis;
 
 	private String description;
+
+	private String bahanBakuId;
 
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime createdAt;
@@ -33,8 +35,8 @@ public class BudgetComponentResponse {
 
 	private String anggaranId;
 
-	private Integer usedAmount;
+	private Long usedAmount;
 
-	private Integer remainingAmount;
+	private Long remainingAmount;
 
 }

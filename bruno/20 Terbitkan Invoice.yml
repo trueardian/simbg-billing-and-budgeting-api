@@ -10,9 +10,9 @@ http:
     type: json
     data: |-
       {
-        "claimId": "CLM0001",
-        "invoiceDate": "2026-06-01",
-        "dueDate": "2026-06-30"
+        "claimId": "CLM0007",
+        "invoiceDate": "2026-11-25",
+        "dueDate": "2026-12-25"
       }
   auth: inherit
 

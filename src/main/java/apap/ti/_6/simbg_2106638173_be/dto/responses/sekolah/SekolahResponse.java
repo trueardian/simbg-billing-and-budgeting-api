@@ -13,10 +13,4 @@ public class SekolahResponse {
 
 	private String id;
 
-	private String nama;
-
-	private String educationLevel;
-
-	private String address;
-
 }

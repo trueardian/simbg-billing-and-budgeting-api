@@ -65,8 +65,8 @@ public class ClaimController {
 	}
 
 	@PostMapping
-	public ResponseEntity<BaseResponse<ClaimResponse>> create(@Valid @RequestBody CreateClaimRequest request) {
-		Claim claim = claimService.create(request);
+	public ResponseEntity<BaseResponse<ClaimResponse>> create(@Valid @RequestBody CreateClaimRequest request, @AuthenticationPrincipal Jwt actor) {
+		Claim claim = claimService.create(request, actor.getClaimAsString("dapurId"));
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
 				.status(HttpStatus.CREATED.value())
@@ -98,7 +98,7 @@ public class ClaimController {
 		String role = actor.getClaimAsString("role");
 		boolean allowed = switch (request.getStatus()) {
 			case "DIAJUKAN" -> role.equals("ADMIN") || role.equals("KEPALA_SPPG");
-			case "DIVERIFIKASI", "DISETUJUI", "DITOLAK" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN");
+			case "DISETUJUI", "DITOLAK" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN");
 			case "DIBATALKAN" -> role.equals("ADMIN") || role.equals("KOORDINATOR_BGN") || role.equals("KEPALA_SPPG");
 			default -> false;
 		};
@@ -106,7 +106,7 @@ public class ClaimController {
 			throw new RoleAccessDeniedException();
 		}
 
-		Claim claim = claimService.updateStatus(id, request);
+		Claim claim = claimService.updateStatus(id, request, actor.getSubject());
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
 				.status(HttpStatus.OK.value())

@@ -4,7 +4,6 @@ import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimStatusRequest;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
-import apap.ti._6.simbg_2106638173_be.exceptions.claim.ApprovedByRequiredException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotEditableException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.EmptyClaimSubmissionException;
@@ -45,7 +44,7 @@ public class ClaimServiceImpl implements ClaimService {
 	}
 
 	@Override
-	public Claim create(CreateClaimRequest request) throws AnggaranNotFoundException, InactiveAnggaranException {
+	public Claim create(CreateClaimRequest request, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException {
 		Anggaran anggaran = anggaranService.findById(request.getAnggaranId());
 
 		if (!anggaran.getStatus().equals("AKTIF")) {
@@ -57,10 +56,11 @@ public class ClaimServiceImpl implements ClaimService {
 		Claim claim = Claim.builder()
 				.id(id)
 				.claimDate(request.getClaimDate())
-				.totalClaim(0)
+				.totalClaim(0L)
 				.status("DRAFT")
 				.description(request.getDescription())
 				.rejectionCount(0)
+				.dapurId(dapurId)
 				.anggaran(anggaran)
 				.build();
 
@@ -82,15 +82,14 @@ public class ClaimServiceImpl implements ClaimService {
 	}
 
 	@Override
-	public Claim updateStatus(String id, UpdateClaimStatusRequest request) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, ApprovedByRequiredException, RejectedReasonRequiredException {
+	public Claim updateStatus(String id, UpdateClaimStatusRequest request, String actorId) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, RejectedReasonRequiredException {
 		Claim claim = findById(id);
 		String currentStatus = claim.getStatus();
 		String newStatus = request.getStatus();
 
 		boolean isAllowedTransition = switch (newStatus) {
 			case "DIAJUKAN" -> currentStatus.equals("DRAFT") || currentStatus.equals("DITOLAK");
-			case "DIVERIFIKASI" -> currentStatus.equals("DIAJUKAN");
-			case "DISETUJUI", "DITOLAK" -> currentStatus.equals("DIVERIFIKASI");
+			case "DISETUJUI", "DITOLAK" -> currentStatus.equals("DIAJUKAN");
 			case "DIBATALKAN" -> currentStatus.equals("DRAFT") || currentStatus.equals("DIAJUKAN");
 			default -> false;
 		};
@@ -109,16 +108,14 @@ public class ClaimServiceImpl implements ClaimService {
 			}
 
 			claim.setSubmittedAt(LocalDateTime.now());
+			claim.setSubmittedBy(actorId);
+			claim.setRejectedBy(null);
 			claim.setRejectedReason(null);
 		}
 
 		if (newStatus.equals("DISETUJUI")) {
-			if (request.getApprovedBy() == null || request.getApprovedBy().isBlank()) {
-				throw new ApprovedByRequiredException();
-			}
-
 			claim.setApprovedAt(LocalDateTime.now());
-			claim.setApprovedBy(request.getApprovedBy());
+			claim.setApprovedBy(actorId);
 		}
 
 		if (newStatus.equals("DITOLAK")) {
@@ -126,6 +123,7 @@ public class ClaimServiceImpl implements ClaimService {
 				throw new RejectedReasonRequiredException();
 			}
 
+			claim.setRejectedBy(actorId);
 			claim.setRejectedReason(request.getRejectedReason());
 			claim.setRejectionCount(claim.getRejectionCount() + 1);
 		}

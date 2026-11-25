@@ -17,9 +17,11 @@ public class ClaimItemResponse {
 
 	private Integer quantity;
 
-	private Integer unitPrice;
+	private Long unitPrice;
 
-	private Integer amount;
+	private Long amount;
+
+	private String pesananId;
 
 	private String claimId;
 
@@ -29,6 +31,6 @@ public class ClaimItemResponse {
 
 	private String rateBasis;
 
-	private Integer maxRate;
+	private Long maxRate;
 
 }

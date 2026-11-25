@@ -18,11 +18,11 @@ public class UpdateBudgetComponentRequest {
 
 	@NotNull(message = "Alokasi dana wajib diisi")
 	@Positive(message = "Alokasi dana harus lebih dari 0")
-	private Integer allocatedAmount;
+	private Long allocatedAmount;
 
 	@NotNull(message = "Tarif maksimum wajib diisi")
 	@Positive(message = "Tarif maksimum harus lebih dari 0")
-	private Integer maxRate;
+	private Long maxRate;
 
 	@NotNull(message = "Basis tarif wajib diisi")
 	@Pattern(regexp = "PER_PORSI|PER_HARI|TOTAL", message = "Basis tarif harus PER_PORSI, PER_HARI, atau TOTAL")
@@ -30,5 +30,8 @@ public class UpdateBudgetComponentRequest {
 
 	@Size(max = 255, message = "Deskripsi maksimal 255 karakter")
 	private String description;
+
+	@Size(max = 255, message = "Bahan baku maksimal 255 karakter")
+	private String bahanBakuId;
 
 }

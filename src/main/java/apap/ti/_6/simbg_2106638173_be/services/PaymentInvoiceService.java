@@ -14,6 +14,8 @@ public interface PaymentInvoiceService {
 
 	List<PaymentInvoice> findAll();
 
+	List<PaymentInvoice> findAllByClaimSubmittedBy(String submittedBy);
+
 	PaymentInvoice findByInvoiceNumber(String invoiceNumber) throws PaymentInvoiceNotFoundException;
 
 	PaymentInvoice create(CreatePaymentInvoiceRequest request) throws ClaimNotFoundException, ClaimNotApprovedException, InvoiceAlreadyIssuedException, InvalidDueDateException;

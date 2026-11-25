@@ -11,11 +11,8 @@ import lombok.NoArgsConstructor;
 public class UpdateClaimStatusRequest {
 
 	@NotNull(message = "Status wajib diisi")
-	@Pattern(regexp = "DIAJUKAN|DIVERIFIKASI|DISETUJUI|DITOLAK|DIBATALKAN", message = "Status harus DIAJUKAN, DIVERIFIKASI, DISETUJUI, DITOLAK, atau DIBATALKAN")
+	@Pattern(regexp = "DIAJUKAN|DISETUJUI|DITOLAK|DIBATALKAN", message = "Status harus DIAJUKAN, DISETUJUI, DITOLAK, atau DIBATALKAN")
 	private String status;
-
-	@Size(max = 255, message = "Nama penyetuju maksimal 255 karakter")
-	private String approvedBy;
 
 	@Size(max = 255, message = "Alasan penolakan maksimal 255 karakter")
 	private String rejectedReason;

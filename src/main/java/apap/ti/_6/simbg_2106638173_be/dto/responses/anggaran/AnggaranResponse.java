@@ -20,7 +20,7 @@ public class AnggaranResponse {
 
 	private LocalDate endPeriod;
 
-	private Integer totalAnggaran;
+	private Long totalAnggaran;
 
 	private String status;
 
@@ -32,12 +32,12 @@ public class AnggaranResponse {
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime updatedAt;
 
+	// Integrasi SIMBG2: tambahkan namaSekolah dari GET /api/internal/sekolah/{sekolahId} (atau daftar GET /api/internal/sekolah
+	// untuk daftar anggaran). Kembalikan 503 jika SIMBG2 tidak tersedia.
 	private String sekolahId;
 
-	private String namaSekolah;
+	private Long totalAllocated;
 
-	private Integer totalAllocated;
-
-	private Integer remainingAmount;
+	private Long remainingAmount;
 
 }

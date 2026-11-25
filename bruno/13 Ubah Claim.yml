@@ -5,13 +5,13 @@ info:
 
 http:
   method: PUT
-  url: "{{simbg5-url}}/claim/CLM0001"
+  url: "{{simbg5-url}}/claim/CLM0004"
   body:
     type: json
     data: |-
       {
-        "claimDate": "2026-05-20",
-        "description": "Claim makan siang bulan Mei (revisi)"
+        "claimDate": "2026-10-21",
+        "description": "Klaim MBG Oktober 2026 (revisi)"
       }
   auth: inherit
 

@@ -20,23 +20,29 @@ public class ClaimResponse {
 
 	private LocalDate claimDate;
 
-	private Integer totalClaim;
+	private Long totalClaim;
 
 	private String status;
 
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime submittedAt;
 
+	private String submittedBy;
+
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime approvedAt;
 
 	private String approvedBy;
+
+	private String rejectedBy;
 
 	private String rejectedReason;
 
 	private String description;
 
 	private Integer rejectionCount;
+
+	private String dapurId;
 
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime createdAt;

@@ -30,6 +30,8 @@ import lombok.ToString;
 @Table(name = "claim")
 public class Claim extends BaseEntity {
 
+	public static final int MAX_REJECTIONS = 3;
+
 	@Id
 	private String id;
 
@@ -37,23 +39,32 @@ public class Claim extends BaseEntity {
 	private LocalDate claimDate;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "claim_total_claim_not_negative", constraint = "total_claim >= 0"))
-	private Integer totalClaim;
+	private Long totalClaim;
 
-	@Column(nullable = false, check = @CheckConstraint(name = "claim_status_valid", constraint = "status IN ('DRAFT', 'DIAJUKAN', 'DIVERIFIKASI', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN')"))
+	@Column(nullable = false, check = @CheckConstraint(name = "claim_status_valid", constraint = "status IN ('DRAFT', 'DIAJUKAN', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN')"))
 	private String status;
 
 	private LocalDateTime submittedAt;
+
+	private String submittedBy;
 
 	private LocalDateTime approvedAt;
 
 	private String approvedBy;
 
+	private String rejectedBy;
+
 	private String rejectedReason;
 
 	private String description;
 
-	@Column(nullable = false, check = @CheckConstraint(name = "claim_rejection_count_not_negative", constraint = "rejection_count >= 0"))
+	@Column(nullable = false, check = @CheckConstraint(name = "claim_rejection_count_valid", constraint = "rejection_count BETWEEN 0 AND " + MAX_REJECTIONS))
 	private Integer rejectionCount;
+
+	// Integrasi SIMBG4: dapurId menjadi filter GET /api/internal/pesanan?dapurId={dapurId} saat memilih pesanan untuk klaim
+	// pengadaan. Claim yang dibuat ADMIN tidak punya dapurId karena token ADMIN tidak membawanya. Tentukan sumbernya saat
+	// integrasi, misalnya pilihan dapur dari GET /api/dapur di SIMBG3.
+	private String dapurId;
 
 	@ManyToOne
 	@JoinColumn(name = "anggaran_id", nullable = false)
@@ -67,7 +78,7 @@ public class Claim extends BaseEntity {
 	private List<ClaimItem> claimItems = new ArrayList<>();
 
 	public boolean isFinallyRejected() {
-		return status.equals("DITOLAK") && rejectionCount > 3;
+		return status.equals("DITOLAK") && rejectionCount >= MAX_REJECTIONS;
 	}
 
 	public ClaimResponse toResponse() {
@@ -77,11 +88,14 @@ public class Claim extends BaseEntity {
 				.totalClaim(totalClaim)
 				.status(status)
 				.submittedAt(submittedAt)
+				.submittedBy(submittedBy)
 				.approvedAt(approvedAt)
 				.approvedBy(approvedBy)
+				.rejectedBy(rejectedBy)
 				.rejectedReason(rejectedReason)
 				.description(description)
 				.rejectionCount(rejectionCount)
+				.dapurId(dapurId)
 				.createdAt(getCreatedAt())
 				.updatedAt(getUpdatedAt())
 				.anggaranId(anggaran.getId())

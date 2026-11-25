@@ -9,6 +9,8 @@ public interface PaymentInvoiceRepository extends JpaRepository<PaymentInvoice, 
 
 	List<PaymentInvoice> findAllByOrderByInvoiceNumberAsc();
 
+	List<PaymentInvoice> findAllByClaimSubmittedByOrderByInvoiceNumberAsc(String submittedBy);
+
 	Optional<PaymentInvoice> findTopByInvoiceNumberStartingWithOrderByInvoiceNumberDesc(String prefix);
 
 	boolean existsByClaimId(String claimId);

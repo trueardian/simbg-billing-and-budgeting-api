@@ -11,8 +11,8 @@ http:
     data: |-
       {
         "anggaranId": "ANG0001",
-        "claimDate": "2026-05-15",
-        "description": "Claim makan siang bulan Mei"
+        "claimDate": "2026-11-20",
+        "description": "Klaim MBG November 2026"
       }
   auth: inherit
 

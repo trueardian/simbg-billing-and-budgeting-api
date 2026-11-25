@@ -3,9 +3,7 @@ package apap.ti._6.simbg_2106638173_be.services;
 import apap.ti._6.simbg_2106638173_be.dto.requests.anggaran.CreateAnggaranRequest;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.InvalidAnggaranPeriodException;
-import apap.ti._6.simbg_2106638173_be.exceptions.sekolah.SekolahNotFoundException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
-import apap.ti._6.simbg_2106638173_be.models.Sekolah;
 import apap.ti._6.simbg_2106638173_be.repositories.AnggaranRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
 import java.util.List;
@@ -18,11 +16,8 @@ public class AnggaranServiceImpl implements AnggaranService {
 
 	private final AnggaranRepository anggaranRepository;
 
-	private final SekolahService sekolahService;
-
-	public AnggaranServiceImpl(AnggaranRepository anggaranRepository, SekolahService sekolahService) {
+	public AnggaranServiceImpl(AnggaranRepository anggaranRepository) {
 		this.anggaranRepository = anggaranRepository;
-		this.sekolahService = sekolahService;
 	}
 
 	@Override
@@ -36,12 +31,20 @@ public class AnggaranServiceImpl implements AnggaranService {
 	}
 
 	@Override
-	public Anggaran create(CreateAnggaranRequest request) throws InvalidAnggaranPeriodException, SekolahNotFoundException {
+	public Anggaran findByIdForUpdate(String id) throws AnggaranNotFoundException {
+		return anggaranRepository.findByIdForUpdate(id).orElseThrow(() -> new AnggaranNotFoundException(id));
+	}
+
+	@Override
+	public List<String> findAllSekolahIds() {
+		return anggaranRepository.findDistinctSekolahIds();
+	}
+
+	@Override
+	public Anggaran create(CreateAnggaranRequest request) throws InvalidAnggaranPeriodException {
 		if (request.getEndPeriod().isBefore(request.getStartPeriod())) {
 			throw new InvalidAnggaranPeriodException();
 		}
-
-		Sekolah sekolah = sekolahService.findById(request.getSekolahId());
 
 		String id = IdGenerator.nextId("ANG", anggaranRepository.findTopByOrderByIdDesc().map(Anggaran::getId));
 
@@ -52,7 +55,7 @@ public class AnggaranServiceImpl implements AnggaranService {
 				.totalAnggaran(request.getTotalAnggaran())
 				.status(request.getStatus())
 				.description(request.getDescription())
-				.sekolah(sekolah)
+				.sekolahId(request.getSekolahId())
 				.build();
 
 		return anggaranRepository.save(anggaran);

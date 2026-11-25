@@ -24,6 +24,9 @@ public class CreateClaimItemRequest {
 
 	@NotNull(message = "Harga satuan wajib diisi")
 	@Positive(message = "Harga satuan harus lebih dari 0")
-	private Integer unitPrice;
+	private Long unitPrice;
+
+	@Size(max = 255, message = "Pesanan maksimal 255 karakter")
+	private String pesananId;
 
 }

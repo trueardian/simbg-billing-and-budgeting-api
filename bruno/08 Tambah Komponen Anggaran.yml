@@ -10,11 +10,12 @@ http:
     type: json
     data: |-
       {
-        "componentName": "Nasi",
+        "componentName": "Telur Ayam",
         "allocatedAmount": 5000000,
-        "maxRate": 15000,
-        "rateBasis": "PER_PORSI",
-        "description": "Nasi untuk makan siang siswa"
+        "maxRate": 2500000,
+        "rateBasis": "TOTAL",
+        "description": "Pengadaan telur ayam ras per pesanan pembelian",
+        "bahanBakuId": "BHN0003"
       }
   auth: inherit
 

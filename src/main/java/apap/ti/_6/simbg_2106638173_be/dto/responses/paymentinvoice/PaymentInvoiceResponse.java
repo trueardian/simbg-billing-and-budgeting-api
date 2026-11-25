@@ -22,9 +22,13 @@ public class PaymentInvoiceResponse {
 
 	private LocalDate dueDate;
 
-	private Integer totalAmount;
+	private Long totalAmount;
 
 	private String status;
+
+	private Long paidAmount;
+
+	private Long remainingAmount;
 
 	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 	private LocalDateTime createdAt;
@@ -37,5 +41,7 @@ public class PaymentInvoiceResponse {
 	private LocalDate claimDate;
 
 	private List<ClaimItemResponse> claimItems;
+
+	private List<InvoicePaymentResponse> payments;
 
 }

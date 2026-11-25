@@ -34,15 +34,20 @@ public class BudgetComponent extends BaseEntity {
 	private String componentName;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "budget_component_allocated_amount_positive", constraint = "allocated_amount > 0"))
-	private Integer allocatedAmount;
+	private Long allocatedAmount;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "budget_component_max_rate_positive", constraint = "max_rate > 0"))
-	private Integer maxRate;
+	private Long maxRate;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "budget_component_rate_basis_valid", constraint = "rate_basis IN ('PER_PORSI', 'PER_HARI', 'TOTAL')"))
 	private String rateBasis;
 
 	private String description;
+
+	// Integrasi SIMBG1 atau SIMBG4 (sumber bahan baku belum disepakati): BudgetComponentServiceImpl.create dan update harus
+	// memeriksa bahanBakuId lewat endpoint internal bahan baku milik service yang disepakati, misalnya GET /api/internal/bahan-baku
+	// di SIMBG1. Tolak bahan baku yang tidak ada atau nonaktif, dan isi componentName dari nama bahan baku.
+	private String bahanBakuId;
 
 	@ManyToOne
 	@JoinColumn(name = "anggaran_id", nullable = false)
@@ -54,16 +59,16 @@ public class BudgetComponent extends BaseEntity {
 	@EqualsAndHashCode.Exclude
 	private List<ClaimItem> claimItems = new ArrayList<>();
 
-	public int calculateUsedAmount() {
+	public long calculateUsedAmount() {
 		return claimItems.stream()
 				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
 				.filter(claimItem -> !claimItem.getClaim().isFinallyRejected())
-				.mapToInt(ClaimItem::getAmount)
+				.mapToLong(ClaimItem::getAmount)
 				.sum();
 	}
 
 	public BudgetComponentResponse toResponse() {
-		int usedAmount = calculateUsedAmount();
+		long usedAmount = calculateUsedAmount();
 
 		return BudgetComponentResponse.builder()
 				.id(id)
@@ -72,6 +77,7 @@ public class BudgetComponent extends BaseEntity {
 				.maxRate(maxRate)
 				.rateBasis(rateBasis)
 				.description(description)
+				.bahanBakuId(bahanBakuId)
 				.createdAt(getCreatedAt())
 				.updatedAt(getUpdatedAt())
 				.anggaranId(anggaran.getId())

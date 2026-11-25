@@ -5,15 +5,16 @@ info:
 
 http:
   method: PUT
-  url: "{{simbg5-url}}/claim/CLM0001/item/CLI0001"
+  url: "{{simbg5-url}}/claim/CLM0004/item/CLI0011"
   body:
     type: json
     data: |-
       {
         "budgetComponentId": "BGC0001",
-        "description": "Nasi kotak 120 porsi",
-        "quantity": 120,
-        "unitPrice": 15000
+        "description": "Paket makan siang 500 siswa, 12 hari sekolah",
+        "quantity": 6200,
+        "unitPrice": 9500,
+        "pesananId": null
       }
   auth: inherit
 

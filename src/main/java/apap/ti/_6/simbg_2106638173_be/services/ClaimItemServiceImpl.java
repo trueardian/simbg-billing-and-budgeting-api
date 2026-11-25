@@ -28,10 +28,13 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 	private final BudgetComponentService budgetComponentService;
 
-	public ClaimItemServiceImpl(ClaimItemRepository claimItemRepository, ClaimService claimService, BudgetComponentService budgetComponentService) {
+	private final AnggaranService anggaranService;
+
+	public ClaimItemServiceImpl(ClaimItemRepository claimItemRepository, ClaimService claimService, BudgetComponentService budgetComponentService, AnggaranService anggaranService) {
 		this.claimItemRepository = claimItemRepository;
 		this.claimService = claimService;
 		this.budgetComponentService = budgetComponentService;
+		this.anggaranService = anggaranService;
 	}
 
 	@Override
@@ -56,13 +59,19 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 			throw new ClaimNotEditableException();
 		}
 
+		anggaranService.findByIdForUpdate(claim.getAnggaran().getId());
 		BudgetComponent budgetComponent = budgetComponentService.findById(claim.getAnggaran().getId(), request.getBudgetComponentId());
 
 		if (request.getUnitPrice() > budgetComponent.getMaxRate()) {
 			throw new UnitPriceExceedsMaxRateException();
 		}
 
-		long amount = (long) request.getQuantity() * request.getUnitPrice();
+		long amount;
+		try {
+			amount = Math.multiplyExact(request.getQuantity(), request.getUnitPrice());
+		} catch (ArithmeticException exception) {
+			throw new AmountExceedsAllocatedAmountException();
+		}
 
 		if (amount > budgetComponent.getAllocatedAmount() - budgetComponent.calculateUsedAmount()) {
 			throw new AmountExceedsAllocatedAmountException();
@@ -75,7 +84,8 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 				.description(request.getDescription())
 				.quantity(request.getQuantity())
 				.unitPrice(request.getUnitPrice())
-				.amount((int) amount)
+				.amount(amount)
+				.pesananId(request.getPesananId())
 				.claim(claim)
 				.budgetComponent(budgetComponent)
 				.build();
@@ -84,7 +94,7 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 		claim.getClaimItems().add(savedClaimItem);
 		claim.setTotalClaim(claim.getClaimItems().stream()
-				.mapToInt(ClaimItem::getAmount)
+				.mapToLong(ClaimItem::getAmount)
 				.sum());
 
 		return savedClaimItem;
@@ -92,8 +102,9 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 	@Override
 	public ClaimItem update(String claimId, String id, UpdateClaimItemRequest request) throws ClaimNotFoundException, ClaimItemNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
-		ClaimItem claimItem = findById(claimId, id);
-		Claim claim = claimItem.getClaim();
+		Claim claim = claimService.findById(claimId);
+		anggaranService.findByIdForUpdate(claim.getAnggaran().getId());
+		ClaimItem claimItem = claimItemRepository.findByIdAndClaim(id, claim).orElseThrow(() -> new ClaimItemNotFoundException(id));
 
 		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
 			throw new ClaimNotEditableException();
@@ -105,9 +116,14 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 			throw new UnitPriceExceedsMaxRateException();
 		}
 
-		long amount = (long) request.getQuantity() * request.getUnitPrice();
+		long amount;
+		try {
+			amount = Math.multiplyExact(request.getQuantity(), request.getUnitPrice());
+		} catch (ArithmeticException exception) {
+			throw new AmountExceedsAllocatedAmountException();
+		}
 
-		int usedAmountByOtherClaimItems = budgetComponent.calculateUsedAmount();
+		long usedAmountByOtherClaimItems = budgetComponent.calculateUsedAmount();
 
 		if (budgetComponent.getId().equals(claimItem.getBudgetComponent().getId())) {
 			usedAmountByOtherClaimItems -= claimItem.getAmount();
@@ -120,13 +136,14 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 		claimItem.setDescription(request.getDescription());
 		claimItem.setQuantity(request.getQuantity());
 		claimItem.setUnitPrice(request.getUnitPrice());
-		claimItem.setAmount((int) amount);
+		claimItem.setAmount(amount);
+		claimItem.setPesananId(request.getPesananId());
 		claimItem.setBudgetComponent(budgetComponent);
 
 		ClaimItem savedClaimItem = claimItemRepository.save(claimItem);
 
 		claim.setTotalClaim(claim.getClaimItems().stream()
-				.mapToInt(ClaimItem::getAmount)
+				.mapToLong(ClaimItem::getAmount)
 				.sum());
 
 		return savedClaimItem;

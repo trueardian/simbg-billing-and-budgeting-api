@@ -10,11 +10,12 @@ http:
     type: json
     data: |-
       {
-        "componentName": "Nasi",
-        "allocatedAmount": 6000000,
-        "maxRate": 15000,
+        "componentName": "Bahan Makanan",
+        "allocatedAmount": 325000000,
+        "maxRate": 10000,
         "rateBasis": "PER_PORSI",
-        "description": "Nasi untuk makan siang siswa"
+        "description": "Lauk pauk, sayur, dan buah",
+        "bahanBakuId": null
       }
   auth: inherit
 

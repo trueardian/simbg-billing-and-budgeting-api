@@ -24,7 +24,7 @@ public class CreateAnggaranRequest {
 
 	@NotNull(message = "Total anggaran wajib diisi")
 	@Positive(message = "Total anggaran harus lebih dari 0")
-	private Integer totalAnggaran;
+	private Long totalAnggaran;
 
 	@NotNull(message = "Status wajib diisi")
 	@Pattern(regexp = "AKTIF|NONAKTIF", message = "Status harus AKTIF atau NONAKTIF")

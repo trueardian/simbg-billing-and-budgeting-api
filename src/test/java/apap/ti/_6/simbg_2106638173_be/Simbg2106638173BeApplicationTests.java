@@ -234,7 +234,7 @@ class Simbg2106638173BeApplicationTests {
 						{"componentName":"Komponen test","allocatedAmount":1000,"maxRate":100,"rateBasis":"PER_PORSI"}
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.PUT, "/anggaran/ANG0001/komponen/BGC0001", """
-						{"componentName":"Komponen test","allocatedAmount":330000000,"maxRate":10000,"rateBasis":"PER_PORSI"}
+						{"componentName":"Komponen test","allocatedAmount":320000000,"maxRate":10000,"rateBasis":"PER_PORSI"}
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.GET, "/claim", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004", null, SIMBG5_ROLES),
@@ -245,17 +245,14 @@ class Simbg2106638173BeApplicationTests {
 						{"claimDate":"2026-11-01"}
 						""", SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004/item", null, SIMBG5_ROLES),
-				new Endpoint(HttpMethod.GET, "/claim/CLM0004/item/CLI0009", null, SIMBG5_ROLES),
+				new Endpoint(HttpMethod.GET, "/claim/CLM0004/item/CLI0011", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/claim/CLM0004/item", claimItem, SIMBG5_ROLES),
-				new Endpoint(HttpMethod.PUT, "/claim/CLM0004/item/CLI0009", claimItem, SIMBG5_ROLES),
+				new Endpoint(HttpMethod.PUT, "/claim/CLM0004/item/CLI0011", claimItem, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.PATCH, "/claim/CLM0004/status", """
 						{"status":"DIAJUKAN"}
 						""", ADMIN_AND_HEAD),
-				new Endpoint(HttpMethod.PATCH, "/claim/CLM0009/status", """
-						{"status":"DIVERIFIKASI"}
-						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.PATCH, "/claim/CLM0003/status", """
-						{"status":"DISETUJUI","approvedBy":"Penyetuju test"}
+						{"status":"DISETUJUI"}
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.PATCH, "/claim/CLM0003/status", """
 						{"status":"DITOLAK","rejectedReason":"Alasan test"}

@@ -38,6 +38,11 @@ public class PaymentInvoiceServiceImpl implements PaymentInvoiceService {
 	}
 
 	@Override
+	public List<PaymentInvoice> findAllByClaimSubmittedBy(String submittedBy) {
+		return paymentInvoiceRepository.findAllByClaimSubmittedByOrderByInvoiceNumberAsc(submittedBy);
+	}
+
+	@Override
 	public PaymentInvoice findByInvoiceNumber(String invoiceNumber) throws PaymentInvoiceNotFoundException {
 		return paymentInvoiceRepository.findById(invoiceNumber).orElseThrow(() -> new PaymentInvoiceNotFoundException(invoiceNumber));
 	}
@@ -66,7 +71,6 @@ public class PaymentInvoiceServiceImpl implements PaymentInvoiceService {
 				.invoiceDate(request.getInvoiceDate())
 				.dueDate(request.getDueDate())
 				.totalAmount(claim.getTotalClaim())
-				.status("BELUM_DIBAYAR")
 				.claim(claim)
 				.build();
 

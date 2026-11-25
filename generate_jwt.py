@@ -20,8 +20,14 @@ def main():
         "koor": "KOORDINATOR_BGN",
         "kepala": "KEPALA_SPPG",
     }
+    demo_accounts = {
+        "admin": {"sub": "USR0001", "username": "admin", "nama": "Administrator"},
+        "koor": {"sub": "USR0003", "username": "dummy_koordinator_bgn", "nama": "Dummy KOORDINATOR BGN"},
+        "kepala": {"sub": "USR0004", "username": "dummy_kepala_sppg", "nama": "Dummy KEPALA SPPG"},
+    }
     parser = argparse.ArgumentParser(description="Buat JWT HS256 untuk mengetes SIMBG5 secara lokal.")
     parser.add_argument("role", choices=roles)
+    parser.add_argument("mode", nargs="?", choices=["demo"], help="pakai akun data seed untuk role tersebut")
     args = parser.parse_args()
 
     secret = os.environ.get("JWT_SECRET")
@@ -36,17 +42,27 @@ def main():
     if not secret or not secret.strip() or len(secret.encode("utf-8")) < 32:
         parser.error("Isi JWT_SECRET di environment atau .env dengan secret UTF-8 minimal 32 byte.")
 
-    account_id = str(uuid.uuid4())
+    if args.mode == "demo":
+        account = demo_accounts[args.role]
+    else:
+        account = {
+            "sub": str(uuid.uuid4()),
+            "username": f"uji-{args.role}",
+            "nama": f"Pengguna Uji {roles[args.role]}",
+        }
+
     now = int(time.time())
     claims = {
-        "sub": account_id,
+        "sub": account["sub"],
         "role": roles[args.role],
-        "nama": f"Pengguna Uji {roles[args.role]}",
-        "username": f"uji-{args.role}",
-        "user_id": account_id,
+        "nama": account["nama"],
+        "username": account["username"],
+        "user_id": account["sub"],
         "iat": now,
         "exp": now + 3600,
     }
+    if args.role == "kepala":
+        claims["dapurId"] = "DPR0001"
     header = base64url(b'{"alg":"HS256","typ":"JWT"}')
     payload = base64url(json.dumps(claims).encode("utf-8"))
     signing_input = f"{header}.{payload}"

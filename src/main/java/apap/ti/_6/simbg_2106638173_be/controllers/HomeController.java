@@ -6,6 +6,8 @@ import apap.ti._6.simbg_2106638173_be.services.HomeService;
 import java.time.OffsetDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,12 +23,12 @@ public class HomeController {
 	}
 
 	@GetMapping
-	public ResponseEntity<BaseResponse<HomeResponse>> getSummary() {
+	public ResponseEntity<BaseResponse<HomeResponse>> getSummary(@AuthenticationPrincipal Jwt actor) {
 		BaseResponse<HomeResponse> response = BaseResponse.<HomeResponse>builder()
 				.status(HttpStatus.OK.value())
 				.message("Dashboard retrieved successfully")
 				.timestamp(OffsetDateTime.now())
-				.data(homeService.getSummary())
+				.data(homeService.getSummary(actor.getClaimAsString("role"), actor.getSubject()))
 				.build();
 
 		return ResponseEntity.status(HttpStatus.OK).body(response);

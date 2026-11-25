@@ -4,7 +4,6 @@ import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimStatusRequest;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
-import apap.ti._6.simbg_2106638173_be.exceptions.claim.ApprovedByRequiredException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotEditableException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.EmptyClaimSubmissionException;
@@ -21,10 +20,10 @@ public interface ClaimService {
 
 	Claim findById(String id) throws ClaimNotFoundException;
 
-	Claim create(CreateClaimRequest request) throws AnggaranNotFoundException, InactiveAnggaranException;
+	Claim create(CreateClaimRequest request, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException;
 
 	Claim update(String id, UpdateClaimRequest request) throws ClaimNotFoundException, ClaimNotEditableException;
 
-	Claim updateStatus(String id, UpdateClaimStatusRequest request) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, ApprovedByRequiredException, RejectedReasonRequiredException;
+	Claim updateStatus(String id, UpdateClaimStatusRequest request, String actorId) throws ClaimNotFoundException, InvalidClaimStatusTransitionException, ResubmissionLimitReachedException, EmptyClaimSubmissionException, RejectedReasonRequiredException;
 
 }

@@ -5,8 +5,6 @@ import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
@@ -38,16 +36,17 @@ public class Anggaran extends BaseEntity {
 	private LocalDate endPeriod;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "anggaran_total_anggaran_positive", constraint = "total_anggaran > 0"))
-	private Integer totalAnggaran;
+	private Long totalAnggaran;
 
 	@Column(nullable = false, check = @CheckConstraint(name = "anggaran_status_valid", constraint = "status IN ('AKTIF', 'NONAKTIF')"))
 	private String status;
 
 	private String description;
 
-	@ManyToOne
-	@JoinColumn(name = "sekolah_id", nullable = false)
-	private Sekolah sekolah;
+	// Integrasi SIMBG2: AnggaranServiceImpl.create harus memeriksa sekolahId lewat GET /api/internal/sekolah/{sekolahId}.
+	// Kembalikan 404 jika sekolah tidak ditemukan dan 503 jika SIMBG2 tidak tersedia, tanpa menyimpan anggaran.
+	@Column(nullable = false)
+	private String sekolahId;
 
 	@OneToMany(mappedBy = "anggaran")
 	@Builder.Default
@@ -56,8 +55,8 @@ public class Anggaran extends BaseEntity {
 	private List<BudgetComponent> budgetComponents = new ArrayList<>();
 
 	public AnggaranResponse toResponse() {
-		int totalAllocated = budgetComponents.stream()
-				.mapToInt(BudgetComponent::getAllocatedAmount)
+		long totalAllocated = budgetComponents.stream()
+				.mapToLong(BudgetComponent::getAllocatedAmount)
 				.sum();
 
 		return AnggaranResponse.builder()
@@ -69,8 +68,7 @@ public class Anggaran extends BaseEntity {
 				.description(description)
 				.createdAt(getCreatedAt())
 				.updatedAt(getUpdatedAt())
-				.sekolahId(sekolah.getId())
-				.namaSekolah(sekolah.getNama())
+				.sekolahId(sekolahId)
 				.totalAllocated(totalAllocated)
 				.remainingAmount(totalAnggaran - totalAllocated)
 				.build();
