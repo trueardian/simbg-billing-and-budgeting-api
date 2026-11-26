@@ -1,5 +1,7 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -7,9 +9,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
+import apap.ti._6.simbg_2106638173_be.services.SekolahApiService;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +26,7 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +50,16 @@ class TugasKelompokModelTests {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@MockitoBean
+	private SekolahApiService sekolahApiService;
+
+	@BeforeEach
+	void stubSimbg2() {
+		when(sekolahApiService.findById(anyString())).thenReturn(SekolahResponse.builder()
+				.namaSekolah("SD Negeri 01 Depok")
+				.build());
+	}
 
 	@Test
 	void anggaranStoresSekolahIdAndAmountsBeyondInteger() throws Exception {

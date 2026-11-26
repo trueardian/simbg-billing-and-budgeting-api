@@ -1,6 +1,7 @@
 package apap.ti._6.simbg_2106638173_be;
 
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
 import apap.ti._6.simbg_2106638173_be.services.SekolahApiService;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -80,6 +83,14 @@ class Simbg2106638173BeApplicationTests {
 
 	@MockitoBean
 	private SekolahApiService sekolahApiService;
+
+	@BeforeEach
+	void stubSimbg2() {
+		when(sekolahApiService.findById("SKL0001")).thenReturn(SekolahResponse.builder()
+				.id("SKL0001")
+				.namaSekolah("SD Negeri 01 Depok")
+				.build());
+	}
 
 	@ParameterizedTest(name = "{0} tanpa token")
 	@MethodSource("endpoints")

@@ -1,5 +1,7 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.anggaran.CreateAnggaranRequest;
@@ -11,10 +13,14 @@ import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.PaymentInvoiceRepository;
 import apap.ti._6.simbg_2106638173_be.services.AnggaranService;
 import apap.ti._6.simbg_2106638173_be.services.PaymentInvoiceService;
+import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
+import apap.ti._6.simbg_2106638173_be.services.SekolahApiService;
 import java.time.LocalDate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties = {
@@ -29,6 +35,16 @@ import org.springframework.transaction.annotation.Transactional;
 })
 @Transactional
 class IdSequenceTests {
+
+	@MockitoBean
+	private SekolahApiService sekolahApiService;
+
+	@BeforeEach
+	void stubSimbg2() {
+		when(sekolahApiService.findById(anyString())).thenReturn(SekolahResponse.builder()
+				.namaSekolah("SD Negeri 01 Depok")
+				.build());
+	}
 
 	@Autowired
 	private AnggaranService anggaranService;

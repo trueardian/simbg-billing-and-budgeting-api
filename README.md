@@ -82,7 +82,7 @@ docker compose up -d
 cp .env.example .env
 ```
 
-Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah` menjawab 500. `PROFILE_BASE_URL` dan `SIMBG4_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
+Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah` dan semua endpoint `/anggaran` tanpa `/komponen` menjawab 500. `PROFILE_BASE_URL` dan `SIMBG4_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
 
 ```bash
 ./gradlew bootRun
@@ -142,9 +142,9 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 | GET    | `/home`                                | Ringkasan beranda (invoice KEPALA_SPPG hanya dari claim yang ia ajukan) | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/sekolah`                             | Daftar sekolah dari SIMBG2                                              | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/sekolah/{id}`                        | Detail sekolah dari SIMBG2                                              | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| GET    | `/anggaran`                            | Daftar anggaran                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| GET    | `/anggaran/{id}`                       | Detail anggaran                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| POST   | `/anggaran`                            | Tambah anggaran                                                         | ADMIN, KOORDINATOR_BGN                 |
+| GET    | `/anggaran`                            | Daftar anggaran beserta nama sekolah dari SIMBG2                        | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| GET    | `/anggaran/{id}`                       | Detail anggaran beserta alokasi, sisa dana, dan nama sekolah            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| POST   | `/anggaran`                            | Tambah anggaran untuk sekolah yang ada di SIMBG2                        | ADMIN, KOORDINATOR_BGN                 |
 | GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran                                                | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen                                                         | ADMIN, KOORDINATOR_BGN                 |
@@ -165,6 +165,8 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 | GET    | `/invoice/statistik`                   | Statistik claim dan invoice                                             | ADMIN, KOORDINATOR_BGN                 |
 
 Kedua endpoint sekolah mengembalikan `id`, `namaSekolah`, `jenjang`, dan `alamat`.
+
+Respons anggaran memuat `sekolahId`, `namaSekolah`, `totalAllocated` (total alokasi komponen), dan `remainingAmount` (sisa dana yang belum dialokasikan). Daftar anggaran mengambil daftar sekolah dari SIMBG2 satu kali per request lalu mencocokkan ID-nya, sedangkan detail mengambil satu sekolah. Jika SIMBG2 gagal atau timeout, atau sekolahnya tidak ada lagi di SIMBG2, daftar dan detail tetap dijawab 200 dari data lokal dengan `namaSekolah` `null`. Tambah anggaran memeriksa sekolah di SIMBG2 setelah validasi body dan periode lolos. Sekolah yang tidak ditemukan dijawab 404 dan SIMBG2 yang gagal atau timeout dijawab 503. Pada keduanya anggaran tidak disimpan. `GET /home` tidak memanggil SIMBG2. Jumlah sekolahnya dihitung dari `sekolahId` anggaran di SIMBG5.
 
 Ubah status claim: DIAJUKAN oleh ADMIN atau KEPALA_SPPG; DISETUJUI, DITOLAK, dan DIBATALKAN oleh ADMIN atau KOORDINATOR_BGN. Pengaju, penyetuju, dan penolak diisi dari `sub` di JWT. `dapurId` claim baru diisi dari klaim `dapurId` di JWT.
 
@@ -202,6 +204,7 @@ Kasus error yang ditangani:
 | Body tidak lolos validasi                     | 400    | Menyebut setiap field yang tidak valid                   |
 | JSON rusak, body kosong, format field salah   | 400    | Menjelaskan bagian request yang salah                    |
 | Data tidak ditemukan                          | 404    | Contoh: Anggaran tidak ditemukan: ANG0099                |
+| Sekolah tidak ada di SIMBG2 (detail sekolah, tambah anggaran) | 404 | Sekolah tidak ditemukan: SKL0099              |
 | Endpoint tidak ada                            | 404    | Endpoint tidak ditemukan: /...                           |
 | Method tidak didukung                         | 405    | Metode ... tidak didukung (header `Allow` berisi method yang boleh) |
 | Accept bukan JSON                             | 406    | Accept tidak didukung, gunakan application/json          |
@@ -209,7 +212,7 @@ Kasus error yang ditangani:
 | Data bentrok di database                      | 409    | Data bentrok dengan data lain. silakan coba lagi         |
 | Gagal mengunci data atau konflik konkurensi   | 409    | Data sedang diubah oleh request lain. silakan coba lagi  |
 | Nomor referensi pembayaran sudah dipakai      | 409    | Contoh: Nomor referensi sudah pernah dicatat: TRF-001    |
-| SIMBG2 gagal, tidak tersedia, atau timeout    | 503    | Layanan sekolah (SIMBG2) tidak tersedia. silakan coba lagi |
+| SIMBG2 gagal, tidak tersedia, atau timeout (sekolah, tambah anggaran) | 503 | Layanan sekolah (SIMBG2) tidak tersedia. silakan coba lagi |
 | Error tak terduga                             | 500    | Terjadi kesalahan pada server                            |
 
 Respons 401 menyertakan header `WWW-Authenticate` sesuai RFC 6750: `Bearer` saat token tidak ada, dan `Bearer error="invalid_token"` saat token tidak valid atau kedaluwarsa.
@@ -255,13 +258,12 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 - Backlog ANG23 membatasi data sesuai scope dapur pengguna tanpa menentukan status untuk data dapur lain. Saya pakai 404, bukan 403, supaya keberadaan datanya tidak bocor.
 - Soal tidak mengatur token KEPALA_SPPG tanpa `dapurId`. Saya anggap token itu tidak valid (401), supaya Kepala SPPG tidak pernah membaca semua dapur atau membuat claim tanpa dapur.
 - Backlog ANG4 tidak mengatur penurunan `maxRate` di bawah `unitPrice` item claim yang sudah ada. Saya tolak perubahan itu untuk item yang masih dihitung ke `usedAmount`, supaya item yang sudah ada tidak melanggar tarif maksimum.
+- Soal dan backlog ANG2 tidak mengatur detail anggaran yang sekolahnya sudah tidak ada di SIMBG2. Saya pilih detail tetap dijawab 200 dengan `namaSekolah` `null`, bukan 404, karena anggarannya sendiri masih ada di SIMBG5. Daftar anggaran juga begitu.
 
 ## Integration Note
 
 Pekerjaan integrasi yang ditunda. Setiap entri punya komentar `// Integrasi` di lokasi yang disebut.
 
-- `models/Anggaran.java`, field `sekolahId` (SIMBG2): `AnggaranServiceImpl.create` memeriksa sekolah lewat `GET /api/internal/sekolah/{sekolahId}`. 404 jika tidak ditemukan, 503 jika SIMBG2 tidak tersedia, dan anggaran tidak disimpan.
-- `dto/responses/anggaran/AnggaranResponse.java`, field `sekolahId` (SIMBG2): tambahkan `namaSekolah` dari `GET /api/internal/sekolah/{sekolahId}`, atau dari `GET /api/internal/sekolah` untuk daftar anggaran. Jika SIMBG2 tidak tersedia, daftar dan detail anggaran tetap dikembalikan dari data lokal dengan `namaSekolah` kosong, bukan 503. 503 hanya untuk membuat anggaran. `GET /home` juga tetap jalan dari data lokal: jumlah sekolahnya adalah sekolah yang tersedia di SIMBG5 (ANG8).
 - `models/BudgetComponent.java`, field `bahanBakuId` (SIMBG1 atau SIMBG4, belum disepakati): `BudgetComponentServiceImpl.create` dan `update` memeriksa bahan baku lewat endpoint internal bahan baku milik service yang disepakati, misalnya `GET /api/internal/bahan-baku` di SIMBG1. Tolak bahan baku yang tidak ada atau nonaktif, dan isi `componentName` dari nama bahan baku (ANG3, ANG4).
 - `models/ClaimItem.java`, field `pesananId` (SIMBG4): `ClaimItemServiceImpl.create` dan `update` memeriksa pesanan lewat `GET /api/internal/pesanan/{id}`. Pesanan harus SELESAI atau DITUTUP, `dapurId`-nya sama dengan `Claim.dapurId`, `amount` tidak melebihi total nilai diterima, dan satu pesanan tidak boleh diklaim dua kali. 404 jika tidak ditemukan, 503 jika SIMBG4 tidak tersedia.
 - `models/Claim.java`, field `dapurId` (SIMBG4, SIMBG3): `dapurId` menjadi filter `GET /api/internal/pesanan?dapurId={dapurId}` saat memilih pesanan untuk klaim pengadaan. Tentukan sumber `dapurId` untuk claim yang dibuat ADMIN, misalnya pilihan dapur dari `GET /api/dapur` di SIMBG3. FE tidak boleh memanggil `/api/internal` SIMBG4, jadi SIMBG5 perlu menyediakan endpoint publik (proxy) untuk daftar dan detail pesanan, misalnya `GET /pesanan` dan `GET /pesanan/{id}`, yang meneruskan ke `GET /api/internal/pesanan` dan `GET /api/internal/pesanan/{id}`. SIMBG4 hanya mengembalikan pesanan SELESAI atau DITUTUP, bisa difilter dengan `dapurId` dan rentang tanggal, dan `nilaiDiterima` adalah `jumlahDiterima × hargaSatuan`. Untuk KEPALA_SPPG, `dapurId` diambil dari token.

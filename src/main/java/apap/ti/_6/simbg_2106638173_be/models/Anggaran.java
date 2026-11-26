@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,10 +44,11 @@ public class Anggaran extends BaseEntity {
 
 	private String description;
 
-	// Integrasi SIMBG2: AnggaranServiceImpl.create harus memeriksa sekolahId lewat GET /api/internal/sekolah/{sekolahId}.
-	// Kembalikan 404 jika sekolah tidak ditemukan dan 503 jika SIMBG2 tidak tersedia, tanpa menyimpan anggaran.
 	@Column(nullable = false)
 	private String sekolahId;
+
+	@Transient
+	private String namaSekolah;
 
 	@OneToMany(mappedBy = "anggaran")
 	@Builder.Default
@@ -69,6 +71,7 @@ public class Anggaran extends BaseEntity {
 				.createdAt(getCreatedAt())
 				.updatedAt(getUpdatedAt())
 				.sekolahId(sekolahId)
+				.namaSekolah(namaSekolah)
 				.totalAllocated(totalAllocated)
 				.remainingAmount(totalAnggaran - totalAllocated)
 				.build();

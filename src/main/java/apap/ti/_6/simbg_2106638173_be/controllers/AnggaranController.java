@@ -29,7 +29,7 @@ public class AnggaranController {
 
 	@GetMapping
 	public ResponseEntity<BaseResponse<List<AnggaranResponse>>> findAll() {
-		List<AnggaranResponse> anggaranResponses = anggaranService.findAll().stream()
+		List<AnggaranResponse> anggaranResponses = anggaranService.findAllWithNamaSekolah().stream()
 				.map(Anggaran::toResponse)
 				.toList();
 
@@ -45,7 +45,7 @@ public class AnggaranController {
 
 	@GetMapping("/{id}")
 	public ResponseEntity<BaseResponse<AnggaranResponse>> findById(@PathVariable String id) {
-		Anggaran anggaran = anggaranService.findById(id);
+		Anggaran anggaran = anggaranService.findByIdWithNamaSekolah(id);
 
 		BaseResponse<AnggaranResponse> response = BaseResponse.<AnggaranResponse>builder()
 				.status(HttpStatus.OK.value())

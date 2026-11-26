@@ -1,5 +1,7 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,6 +21,8 @@ import apap.ti._6.simbg_2106638173_be.services.ClaimItemService;
 import apap.ti._6.simbg_2106638173_be.services.ClaimService;
 import apap.ti._6.simbg_2106638173_be.services.InvoicePaymentService;
 import apap.ti._6.simbg_2106638173_be.services.PaymentInvoiceService;
+import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
+import apap.ti._6.simbg_2106638173_be.services.SekolahApiService;
 import java.time.LocalDate;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -28,11 +32,13 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest(properties = {
@@ -49,6 +55,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 class ConcurrencyTests {
 
 	private final ExecutorService executor = Executors.newFixedThreadPool(2);
+
+	@MockitoBean
+	private SekolahApiService sekolahApiService;
+
+	@BeforeEach
+	void stubSimbg2() {
+		when(sekolahApiService.findById(anyString())).thenReturn(SekolahResponse.builder()
+				.namaSekolah("SD Negeri 01 Depok")
+				.build());
+	}
 
 	@Autowired
 	private TransactionTemplate transactionTemplate;
