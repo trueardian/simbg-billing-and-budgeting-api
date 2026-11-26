@@ -70,5 +70,7 @@ deploy:
         --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
         --env ALLOWED_ORIGINS='$(escape "$ALLOWED_ORIGINS")' \
         --env JWT_SECRET='$(escape "$JWT_SECRET")' \
+        --env API_KEY='$(escape "$API_KEY")' \
+        --env SIMBG2_BASE_URL='$(escape "$SIMBG2_BASE_URL")' \
         '$IMAGE'
       EOF

@@ -113,13 +113,6 @@ class TugasKelompokModelTests {
 	}
 
 	@Test
-	void sekolahListsTheSekolahIdsUsedByAnggaran() throws Exception {
-		mvc.perform(as(get("/sekolah"), "ADMIN"))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data[*].id").value(contains("SKL0001", "SKL0002", "SKL0003", "SKL0004", "SKL0005", "SKL0006")));
-	}
-
-	@Test
 	void homeCountsEveryInvoiceForAdmin() throws Exception {
 		mvc.perform(as(get("/home"), "ADMIN"))
 				.andExpect(status().isOk())

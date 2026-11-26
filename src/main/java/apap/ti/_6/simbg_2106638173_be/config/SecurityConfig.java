@@ -125,7 +125,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.POST, "/claim", "/claim/*/item").hasAnyRole("ADMIN", "KEPALA_SPPG")
 						.requestMatchers(HttpMethod.PUT, "/claim/*", "/claim/*/item/*").hasAnyRole("ADMIN", "KEPALA_SPPG")
 						.requestMatchers("/invoice/statistik").hasAnyRole("ADMIN", "KOORDINATOR_BGN")
-						.requestMatchers("/sekolah", "/home", "/anggaran/**", "/claim/**", "/invoice/**")
+						.requestMatchers("/sekolah/**", "/home", "/anggaran/**", "/claim/**", "/invoice/**")
 						.hasAnyRole("ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG")
 						.anyRequest().authenticated())
 				.build();

@@ -12,5 +12,8 @@ import lombok.NoArgsConstructor;
 public class SekolahResponse {
 
 	private String id;
+	private String namaSekolah;
+	private String jenjang;
+	private String alamat;
 
 }

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import apap.ti._6.simbg_2106638173_be.services.SekolahApiService;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -35,6 +36,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -76,6 +78,9 @@ class Simbg2106638173BeApplicationTests {
 	@Autowired
 	private MockMvc mvc;
 
+	@MockitoBean
+	private SekolahApiService sekolahApiService;
+
 	@ParameterizedTest(name = "{0} tanpa token")
 	@MethodSource("endpoints")
 	void publicEndpointRequiresBearerToken(Endpoint endpoint) throws Exception {
@@ -95,7 +100,7 @@ class Simbg2106638173BeApplicationTests {
 	}
 
 	@ParameterizedTest(name = "HEAD {0} sebagai AHLI_GIZI")
-	@ValueSource(strings = { "/home", "/sekolah", "/anggaran", "/anggaran/ANG0001/komponen", "/claim", "/claim/CLM0004/item",
+	@ValueSource(strings = { "/home", "/sekolah", "/sekolah/SKL0001", "/anggaran", "/anggaran/ANG0001/komponen", "/claim", "/claim/CLM0004/item",
 			"/invoice", "/invoice/statistik" })
 	void headRequestsFollowTheSameRoleRules(String path) throws Exception {
 		mvc.perform(head(path).header(HttpHeaders.AUTHORIZATION, bearer("AHLI_GIZI")))
@@ -253,6 +258,7 @@ class Simbg2106638173BeApplicationTests {
 				""";
 		return Stream.of(
 				new Endpoint(HttpMethod.GET, "/sekolah", null, SIMBG5_ROLES),
+				new Endpoint(HttpMethod.GET, "/sekolah/SKL0001", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/anggaran", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/anggaran", """

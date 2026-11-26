@@ -33,6 +33,7 @@ public class InvoicePaymentServiceImpl implements InvoicePaymentService {
 	public PaymentInvoice create(String invoiceNumber, CreateInvoicePaymentRequest request, String actorId) throws PaymentInvoiceNotFoundException, DuplicateReferenceNumberException, InvoiceAlreadyPaidException, PaymentExceedsRemainingAmountException {
 		PaymentInvoice paymentInvoice = paymentInvoiceService.findByInvoiceNumberForUpdate(invoiceNumber);
 
+		// Dicek sebelum status LUNAS dan sisa tagihan supaya kiriman ulang terbaca sebagai duplikat, bukan kesalahan nominal
 		if (invoicePaymentRepository.existsByReferenceNumber(request.getReferenceNumber())) {
 			throw new DuplicateReferenceNumberException(request.getReferenceNumber());
 		}
