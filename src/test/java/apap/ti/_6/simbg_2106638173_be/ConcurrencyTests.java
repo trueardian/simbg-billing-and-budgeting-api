@@ -11,14 +11,19 @@ import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimStatusRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claimitem.CreateClaimItemRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.dendainsiden.CreateDendaInsidenRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.invoicepayment.CreateInvoicePaymentRequest;
+import apap.ti._6.simbg_2106638173_be.dto.responses.laporaninsiden.LaporanInsidenResponse;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotEditableException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.InvalidClaimStatusTransitionException;
 import apap.ti._6.simbg_2106638173_be.exceptions.invoicepayment.PaymentExceedsRemainingAmountException;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
+import apap.ti._6.simbg_2106638173_be.repositories.DendaInsidenRepository;
 import apap.ti._6.simbg_2106638173_be.services.AnggaranService;
 import apap.ti._6.simbg_2106638173_be.services.ClaimItemService;
 import apap.ti._6.simbg_2106638173_be.services.ClaimService;
+import apap.ti._6.simbg_2106638173_be.services.DendaInsidenService;
+import apap.ti._6.simbg_2106638173_be.services.LaporanInsidenApiService;
 import apap.ti._6.simbg_2106638173_be.services.InvoicePaymentService;
 import apap.ti._6.simbg_2106638173_be.services.PaymentInvoiceService;
 import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
@@ -60,6 +65,9 @@ class ConcurrencyTests {
 	@MockitoBean
 	private SekolahApiService sekolahApiService;
 
+	@MockitoBean
+	private LaporanInsidenApiService laporanInsidenApiService;
+
 	@BeforeEach
 	void stubSimbg2() {
 		when(sekolahApiService.findById(anyString())).thenReturn(SekolahResponse.builder()
@@ -84,6 +92,12 @@ class ConcurrencyTests {
 
 	@Autowired
 	private InvoicePaymentService invoicePaymentService;
+
+	@Autowired
+	private DendaInsidenService dendaInsidenService;
+
+	@Autowired
+	private DendaInsidenRepository dendaInsidenRepository;
 
 	@AfterEach
 	void shutDownExecutor() {
@@ -182,6 +196,23 @@ class ConcurrencyTests {
 		assertEquals("DPR0001", find("CLM0018").dapurId());
 	}
 
+	@Test
+	void aLaporanGetsOnlyOneDendaEvenWhenRequestsArriveTogether() throws Exception {
+		when(laporanInsidenApiService.findById("INS0002")).thenReturn(LaporanInsidenResponse.builder()
+				.id("INS0002")
+				.sekolahId("SKL0002")
+				.status("DITINJAU")
+				.build());
+
+		Throwable failure = failureOfSecond(
+				() -> dendaInsidenService.create(denda("INS0002"), "USR0001"),
+				() -> dendaInsidenService.create(denda("INS0002"), "USR0003"));
+
+		assertInstanceOf(DataIntegrityViolationException.class, failure);
+		assertEquals(5, dendaInsidenRepository.count());
+		assertEquals("USR0001", dendaInsidenRepository.findByLaporanInsidenId("INS0002").orElseThrow().getDitetapkanOleh());
+	}
+
 	private Throwable failureOfSecond(Runnable firstAction, Runnable secondAction) throws Exception {
 		CountDownLatch firstSaved = new CountDownLatch(1);
 		CountDownLatch releaseFirst = new CountDownLatch(1);
@@ -243,6 +274,15 @@ class ConcurrencyTests {
 		request.setAmount(100_000_000L);
 		request.setPaymentDate(LocalDate.of(2026, 11, 25));
 		request.setReferenceNumber(referenceNumber);
+		return request;
+	}
+
+	private static CreateDendaInsidenRequest denda(String laporanInsidenId) {
+		CreateDendaInsidenRequest request = new CreateDendaInsidenRequest();
+		request.setLaporanInsidenId(laporanInsidenId);
+		request.setJenisDenda("Keracunan Makanan");
+		request.setNominal(7_500_000L);
+		request.setAlasanPenetapan("12 siswa dirawat setelah makan siang");
 		return request;
 	}
 

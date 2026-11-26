@@ -7,6 +7,8 @@ public interface SekolahApiService {
 
 	List<SekolahResponse> findAll();
 
+	List<SekolahResponse> findAllByOperator(String operatorSekolahId);
+
 	SekolahResponse findById(String id);
 
 }

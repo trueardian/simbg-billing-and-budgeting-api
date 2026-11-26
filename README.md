@@ -1,6 +1,6 @@
 # SIMBG5: Anggaran dan Tagihan
 
-Backend REST API untuk modul Anggaran dan Tagihan pada Sistem Informasi Makan Bergizi Gratis. Alurnya: sekolah (milik SIMBG2) punya Anggaran, Anggaran dibagi menjadi Budget Component, pengeluaran dicatat sebagai Claim berisi Claim Item, Claim yang disetujui diterbitkan Payment Invoice, dan pembayaran Invoice dicatat sebagai Invoice Payment. SIMBG5 juga menyimpan Denda Insiden untuk laporan insiden dari SIMBG2.
+Backend REST API untuk modul Anggaran dan Tagihan pada Sistem Informasi Makan Bergizi Gratis. Alurnya: sekolah (milik SIMBG2) punya Anggaran, Anggaran dibagi menjadi Budget Component, pengeluaran dicatat sebagai Claim berisi Claim Item, Claim yang disetujui diterbitkan Payment Invoice, dan pembayaran Invoice dicatat sebagai Invoice Payment. SIMBG5 juga mengelola Denda Insiden yang ditetapkan dari laporan insiden SIMBG2.
 
 ## Teknologi
 
@@ -58,6 +58,17 @@ stateDiagram-v2
 
 Status Invoice dihitung dari total pembayarannya: BELUM_DIBAYAR, DIBAYAR_SEBAGIAN, atau LUNAS.
 
+### Status Denda Insiden
+
+```mermaid
+stateDiagram-v2
+    [*] --> DITETAPKAN: POST /denda
+    DITETAPKAN --> LUNAS
+    DITETAPKAN --> DIBATALKAN: dengan alasan
+    LUNAS --> [*]
+    DIBATALKAN --> [*]
+```
+
 ## Struktur Proyek
 
 ```
@@ -81,7 +92,7 @@ docker compose up -d
 cp .env.example .env
 ```
 
-Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah` dan semua endpoint `/anggaran` tanpa `/komponen` menjawab 500. Bahan baku diambil dari SIMBG4, jadi isi `SIMBG4_BASE_URL` (alamat tanpa `/api`, bawaannya `http://localhost:8084` jika variabelnya tidak ada). SIMBG4 harus memakai `JWT_SECRET` yang sama karena SIMBG5 meneruskan JWT pengguna ke SIMBG4. `PROFILE_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
+Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). Laporan insiden dan daftar sekolah milik Operator Sekolah juga diambil dari SIMBG2. `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah`, `/insiden`, `/denda`, dan semua endpoint `/anggaran` tanpa `/komponen` menjawab 500. Bahan baku diambil dari SIMBG4, jadi isi `SIMBG4_BASE_URL` (alamat tanpa `/api`, bawaannya `http://localhost:8084` jika variabelnya tidak ada). SIMBG4 harus memakai `JWT_SECRET` yang sama karena SIMBG5 meneruskan JWT pengguna ke SIMBG4. `PROFILE_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
 
 ```bash
 ./gradlew bootRun
@@ -94,7 +105,7 @@ python3 generate_jwt.py kepala        # sub acak, pilihan role: admin, koor, kep
 python3 generate_jwt.py kepala demo   # sub sama dengan akun di data seed, hanya admin, koor, kepala
 ```
 
-Mode biasa membuat `sub` acak, jadi pengguna tersebut tidak punya data sendiri di data seed. Mode `demo` memakai akun data seed yang juga dibuat oleh seed Profile: `USR0001` (admin), `USR0003` (dummy_koordinator_bgn), dan `USR0004` (dummy_kepala_sppg). Jadi claim, persetujuan, dan invoice milik akun tersebut langsung tampil, misalnya di `/home` untuk Kepala SPPG. Token `kepala` di kedua mode membawa `dapurId` `DPR0001`, seperti token Kepala SPPG dari Profile. Token `gizi` dan `petugas` juga membawanya. Role `gizi`, `petugas`, dan `operator` tidak punya akses ke SIMBG5, jadi tokennya untuk mengetes 403.
+Mode biasa membuat `sub` acak, jadi pengguna tersebut tidak punya data sendiri di data seed. Mode `demo` memakai akun data seed yang juga dibuat oleh seed Profile: `USR0001` (admin), `USR0003` (dummy_koordinator_bgn), dan `USR0004` (dummy_kepala_sppg). Jadi claim, persetujuan, dan invoice milik akun tersebut langsung tampil, misalnya di `/home` untuk Kepala SPPG. Token `kepala` di kedua mode membawa `dapurId` `DPR0001`, seperti token Kepala SPPG dari Profile. Token `gizi` dan `petugas` juga membawanya. Role `gizi` dan `petugas` tidak punya akses ke SIMBG5, jadi tokennya untuk mengetes 403. Role `operator` hanya bisa membaca laporan insiden dan denda. Karena `sub`-nya acak, SIMBG2 tidak mencatatnya sebagai operator sekolah mana pun, jadi daftarnya kosong.
 
 API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`.
 
@@ -164,6 +175,12 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 | POST   | `/invoice`                             | Terbitkan invoice                                                       | ADMIN, KOORDINATOR_BGN                 |
 | POST   | `/invoice/{invoiceNumber}/payment`     | Catat pembayaran invoice                                                | ADMIN, KOORDINATOR_BGN                 |
 | GET    | `/invoice/statistik`                   | Statistik claim dan invoice                                             | ADMIN, KOORDINATOR_BGN                 |
+| GET    | `/insiden`                             | Daftar laporan insiden dari SIMBG2 beserta penanda denda                | ADMIN, KOORDINATOR_BGN, OPERATOR_SEKOLAH |
+| GET    | `/insiden/{id}`                        | Detail laporan insiden dari SIMBG2                                      | ADMIN, KOORDINATOR_BGN, OPERATOR_SEKOLAH |
+| GET    | `/denda`                               | Daftar denda insiden beserta laporan sumbernya                          | ADMIN, KOORDINATOR_BGN, OPERATOR_SEKOLAH |
+| GET    | `/denda/{id}`                          | Detail denda insiden beserta laporan sumbernya                          | ADMIN, KOORDINATOR_BGN, OPERATOR_SEKOLAH |
+| POST   | `/denda`                               | Tetapkan denda dari laporan insiden SIMBG2                               | ADMIN, KOORDINATOR_BGN                 |
+| PATCH  | `/denda/{id}/status`                   | Ubah status denda menjadi LUNAS atau DIBATALKAN                          | ADMIN, KOORDINATOR_BGN                 |
 
 Kedua endpoint sekolah mengembalikan `id`, `namaSekolah`, `jenjang`, dan `alamat`.
 
@@ -219,6 +236,36 @@ Body catat pembayaran invoice, responsnya invoice terbaru:
 }
 ```
 
+Laporan insiden dibaca dari `GET {SIMBG2_BASE_URL}/api/internal/insiden` dan `/api/internal/insiden/{id}` dengan `X-API-KEY` (batas waktu koneksi 2 detik dan baca 3 detik). Respons `/insiden` memuat `id`, `sekolahId`, `namaSekolah`, `tanggalKejadian`, `jenis` (kategori insiden), `tingkatKeparahan`, `jumlahTerdampak`, `deskripsi`, dan `status` dari SIMBG2, ditambah `dendaId` (denda SIMBG5 untuk laporan itu, atau `null`) dan `dapatDidenda`. `dapatDidenda` bernilai `true` hanya untuk laporan berstatus `DITINJAU` atau `SELESAI` yang belum punya denda. Laporan yang tidak ada di SIMBG2 dijawab 404, sedangkan SIMBG2 yang gagal, menolak request, atau timeout dijawab 503.
+
+Body tetapkan denda:
+
+```json
+{
+  "laporanInsidenId": "INS0002",
+  "jenisDenda": "Keracunan Makanan",
+  "nominal": 7500000,
+  "alasanPenetapan": "12 siswa dirawat setelah makan siang"
+}
+```
+
+Semua field wajib diisi dan `nominal` harus lebih dari 0. `jenisDenda` berupa teks bebas. Setelah body lolos validasi, SIMBG5 menolak laporan yang sudah punya denda (409), lalu mengambil laporan dari SIMBG2 (404 jika tidak ada, 503 jika SIMBG2 gagal atau timeout) dan menolak laporan yang belum berstatus `DITINJAU` atau `SELESAI` (400). Pada semua penolakan itu denda tidak disimpan. `sekolahId` diambil dari laporan, `ditetapkanOleh` dari `sub` JWT, `ditetapkanAt` dari waktu server, dan status awalnya `DITETAPKAN`. Kolom `laporan_insiden_id` unik, jadi dua permintaan bersamaan untuk laporan yang sama hanya menghasilkan satu denda dan yang lain dijawab 409.
+
+Body ubah status denda:
+
+```json
+{
+  "status": "DIBATALKAN",
+  "alasanPembatalan": "Laporan terbukti keliru"
+}
+```
+
+`status` hanya boleh `LUNAS` atau `DIBATALKAN`, dan hanya dari `DITETAPKAN`. `alasanPembatalan` wajib saat membatalkan. Perubahan status mengisi `statusDiubahAt` dan `statusDiubahOleh` (dari `sub` JWT), dan denda dikunci selama diubah supaya dua perubahan bersamaan tidak saling menimpa.
+
+Respons denda memuat `laporanInsiden`, yaitu laporan sumber dari SIMBG2. Daftar denda mengambil daftar laporan satu kali per request, sedangkan detail mengambil satu laporan. Jika SIMBG2 gagal atau laporannya tidak ada lagi, daftar dan detail denda tetap dijawab 200 dari data lokal dengan `laporanInsiden` `null`.
+
+OPERATOR_SEKOLAH hanya melihat laporan dan denda dari sekolah yang ia operasikan, yaitu sekolah dengan `operatorSekolahId` sama dengan `sub` di SIMBG2 (`GET /api/internal/sekolah?operatorSekolahId={sub}`). Laporan dan denda sekolah lain dijawab 404. Jika daftar sekolah itu gagal diambil, request operator dijawab 503.
+
 Semua respons, termasuk error, memakai bentuk yang sama:
 
 ```json
@@ -250,10 +297,15 @@ Kasus error yang ditangani:
 | Transisi status tidak diizinkan | 400 | Perubahan status claim dari DITOLAK ke DISETUJUI tidak diperbolehkan |
 | Penolakan tanpa alasan | 400 | Alasan penolakan wajib diisi saat claim ditolak |
 | Pengajuan ulang setelah penolakan ketiga | 400 | Claim sudah ditolak 3 kali dan tidak dapat diajukan kembali. silakan buat claim baru |
+| Laporan insiden belum DITINJAU atau SELESAI saat tetapkan denda | 400 | Denda hanya dapat ditetapkan untuk laporan insiden berstatus DITINJAU atau SELESAI: INS0005 berstatus DILAPORKAN |
+| Transisi status denda tidak diizinkan | 400 | Perubahan status denda dari LUNAS ke DIBATALKAN tidak diperbolehkan |
+| Pembatalan denda tanpa alasan | 400 | Alasan pembatalan wajib diisi saat denda dibatalkan |
 | Komponen item tidak ditemukan | 404 | Budget component tidak ditemukan: BGC9999 |
 | Data tidak ditemukan                          | 404    | Contoh: Anggaran tidak ditemukan: ANG0099                |
 | Sekolah tidak ada di SIMBG2 (detail sekolah, tambah anggaran) | 404 | Sekolah tidak ditemukan: SKL0099              |
 | Bahan baku tidak ada di SIMBG4 (tambah dan ubah komponen) | 404 | Bahan baku tidak ditemukan: BHN0099                  |
+| Laporan insiden tidak ada di SIMBG2 atau di luar sekolah operator | 404 | Laporan insiden tidak ditemukan: INS0099 |
+| Denda tidak ada atau di luar sekolah operator | 404 | Denda insiden tidak ditemukan: DND0099 |
 | Bahan baku nonaktif dipilih untuk komponen    | 400    | Bahan baku nonaktif tidak dapat dipilih: BHN0013         |
 | Endpoint tidak ada                            | 404    | Endpoint tidak ditemukan: /...                           |
 | Method tidak didukung                         | 405    | Metode ... tidak didukung (header `Allow` berisi method yang boleh) |
@@ -262,7 +314,9 @@ Kasus error yang ditangani:
 | Data bentrok di database                      | 409    | Data bentrok dengan data lain. silakan coba lagi         |
 | Gagal mengunci data atau konflik konkurensi   | 409    | Data sedang diubah oleh request lain. silakan coba lagi  |
 | Nomor referensi pembayaran sudah dipakai      | 409    | Contoh: Nomor referensi sudah pernah dicatat: TRF-001    |
-| SIMBG2 gagal, tidak tersedia, atau timeout (sekolah, tambah anggaran) | 503 | Layanan sekolah (SIMBG2) tidak tersedia. silakan coba lagi |
+| Laporan insiden sudah punya denda             | 409    | Laporan insiden sudah memiliki denda: INS0001            |
+| SIMBG2 gagal, tidak tersedia, atau timeout (sekolah, tambah anggaran, sekolah milik operator) | 503 | Layanan sekolah (SIMBG2) tidak tersedia. silakan coba lagi |
+| SIMBG2 gagal, menolak request, atau timeout (laporan insiden, tetapkan denda) | 503 | Layanan laporan insiden (SIMBG2) tidak tersedia. silakan coba lagi |
 | SIMBG4 gagal, menolak request, atau timeout (tambah dan ubah komponen) | 503 | Layanan bahan baku (SIMBG4) tidak tersedia. silakan coba lagi |
 | Error tak terduga                             | 500    | Terjadi kesalahan pada server                            |
 
@@ -301,7 +355,11 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 
 - Soal TK meminta prefix `/api/internal/` untuk endpoint yang dipanggil service lain dan `/api` untuk endpoint lainnya, padahal SIMBG5 punya host dan port sendiri dan tidak punya endpoint yang dipanggil service lain. Saya tidak memakai kedua prefix itu, jadi SIMBG5 juga tidak menerima `X-API-KEY`.
 - Soal TK menyebut denda insiden milik SIMBG2, tetapi backlog ANG10 meminta SIMBG5 menyimpan DendaInsiden dan MBG2-42 menyatakan SIMBG2 tidak menyimpan denda. Saya ikut backlog, jadi DendaInsiden disimpan di SIMBG5.
-- Backlog tidak membatasi jumlah denda per laporan insiden. Saya batasi satu denda per laporan, apa pun statusnya, supaya tidak ada denda ganda.
+- Backlog ANG10 melarang denda ganda "sesuai aturan yang ditetapkan" tanpa menyebut aturannya. Saya batasi satu denda per laporan, apa pun statusnya, termasuk yang DIBATALKAN, supaya tidak ada denda ganda.
+- Backlog ANG10 dan FE ANG20 menyebut laporan yang "memenuhi syarat" tanpa menentukan syaratnya. Saya pilih laporan berstatus DITINJAU atau SELESAI, karena laporan DILAPORKAN belum ditinjau Admin atau Koordinator BGN di SIMBG2 (MBG2-37) sehingga kejadiannya belum diperiksa.
+- Backlog ANG10 meminta perubahan status denda tanpa menentukan status dan transisinya. Saya pakai DITETAPKAN sebagai status awal yang hanya bisa berubah menjadi LUNAS atau DIBATALKAN, keduanya final, oleh ADMIN dan KOORDINATOR_BGN (peran yang sama dengan penetapan di FE ANG21). Pembatalan wajib beralasan, karena FE ANG22 meminta alasan pembatalan bila backend mensyaratkannya dan pembatalan menggugurkan denda yang ditetapkan dengan alasan.
+- Profile memasukkan `sekolahId` ke token Operator Sekolah, sedangkan MBG2-34 menentukan sekolah operator dari `operatorSekolahId` di SIMBG2. Saya ikut SIMBG2, supaya laporan yang dilihat operator di SIMBG5 sama dengan yang ia lihat di SIMBG2 dan pergantian operator sekolah di SIMBG2 langsung berlaku.
+- Backlog ANG10 meminta error yang sesuai saat MBG2 gagal tanpa membedakan baca dan penetapan. Saya jawab 503 untuk laporan insiden dan penetapan denda, tetapi daftar dan detail denda tetap 200 dengan `laporanInsiden` `null`, karena dendanya disimpan di SIMBG5 dan tetap bisa ditampilkan.
 - FE ANG15 menampilkan badge DIBATALKAN untuk invoice, tetapi ANG7 hanya punya BELUM_DIBAYAR, DIBAYAR_SEBAGIAN, dan LUNAS, dan tidak ada aturan yang menghasilkan DIBATALKAN. Saya ikut ANG7.
 - Backlog ANG2 dan ANG3 tidak memberi Kepala SPPG akses ke anggaran, padahal Kepala SPPG harus memilih anggaran dan komponen saat membuat claim. Saya izinkan KEPALA_SPPG membaca daftar dan detail anggaran serta komponennya. Tambah dan ubah tetap hanya ADMIN dan KOORDINATOR_BGN.
 - Backlog ANG23 membatasi data sesuai scope dapur pengguna tanpa menentukan status untuk data dapur lain. Saya pakai 404, bukan 403, supaya keberadaan datanya tidak bocor.
@@ -318,5 +376,4 @@ Pekerjaan integrasi yang ditunda. Setiap entri punya komentar `// Integrasi` di 
 
 - `models/ClaimItem.java`, field `pesananId` (SIMBG4): `ClaimItemServiceImpl.create` dan `update` memeriksa pesanan lewat `GET /api/internal/pesanan/{id}`. Pesanan harus SELESAI atau DITUTUP, `dapurId`-nya sama dengan `Claim.dapurId`, `amount` tidak melebihi total nilai diterima, dan satu pesanan tidak boleh diklaim dua kali. 404 jika tidak ditemukan, 503 jika SIMBG4 tidak tersedia.
 - `models/Claim.java`, field `dapurId` (SIMBG4, SIMBG3): `dapurId` menjadi filter `GET /api/internal/pesanan?dapurId={dapurId}` saat memilih pesanan untuk klaim pengadaan. Tentukan sumber `dapurId` untuk claim yang dibuat ADMIN, misalnya pilihan dapur dari `GET /api/dapur` di SIMBG3. FE tidak boleh memanggil `/api/internal` SIMBG4, jadi SIMBG5 perlu menyediakan endpoint publik (proxy) untuk daftar dan detail pesanan, misalnya `GET /pesanan` dan `GET /pesanan/{id}`, yang meneruskan ke `GET /api/internal/pesanan` dan `GET /api/internal/pesanan/{id}`. SIMBG4 hanya mengembalikan pesanan SELESAI atau DITUTUP, bisa difilter dengan `dapurId` dan rentang tanggal, dan `nilaiDiterima` adalah `jumlahDiterima × hargaSatuan`. Untuk KEPALA_SPPG, `dapurId` diambil dari token.
-- `models/DendaInsiden.java`, field `laporanInsidenId` (SIMBG2): saat endpoint penetapan denda dibuat, periksa laporan lewat `GET /api/internal/insiden/{id}`. Tolak laporan yang tidak ditemukan (404), kembalikan 503 jika SIMBG2 tidak tersedia, dan isi `sekolahId` dari laporan tersebut.
-- `utils/Seeder.java`, konstanta ID referensi: ganti dengan ID dari seed service pemiliknya. Sekolah dari SIMBG2 (`GET /api/internal/sekolah`), dapur dari SIMBG3 (`GET /api/dapur`, sama dengan `dapurId` akun Kepala SPPG di Profile), pesanan SELESAI atau DITUTUP dari SIMBG4 dengan `dapurId` dan nilai diterima yang cocok, dan laporan insiden dari SIMBG2 dengan `sekolahId` yang cocok. Akun `USR0001`, `USR0003`, dan `USR0004` sudah sama dengan seed Profile. `USR9001` sampai `USR9003` (koordinator kedua dan Kepala SPPG untuk `DPR0002` dan `DPR0003`) belum ada di Profile, jadi akunnya perlu ditambahkan di seed Profile lalu ID-nya dipakai di sini.
+- `utils/Seeder.java`, konstanta ID referensi: ganti dengan ID dari seed service pemiliknya. Sekolah dari SIMBG2 (`GET /api/internal/sekolah`), dapur dari SIMBG3 (`GET /api/dapur`, sama dengan `dapurId` akun Kepala SPPG di Profile), pesanan SELESAI atau DITUTUP dari SIMBG4 dengan `dapurId` dan nilai diterima yang cocok, dan laporan insiden dari SIMBG2 dengan `sekolahId` yang cocok dan status DITINJAU atau SELESAI. SIMBG2 belum punya seed laporan insiden, jadi seed-nya perlu memuat `INS0001` (`SKL0001`), `INS0003` (`SKL0002`), `INS0004` (`SKL0003`), dan `INS0006` (`SKL0006`). Akun `USR0001`, `USR0003`, dan `USR0004` sudah sama dengan seed Profile. `USR9001` sampai `USR9003` (koordinator kedua dan Kepala SPPG untuk `DPR0002` dan `DPR0003`) belum ada di Profile, jadi akunnya perlu ditambahkan di seed Profile lalu ID-nya dipakai di sini.

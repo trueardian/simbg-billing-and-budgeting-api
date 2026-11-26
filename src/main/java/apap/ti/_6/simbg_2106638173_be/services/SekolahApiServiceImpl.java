@@ -52,6 +52,21 @@ public class SekolahApiServiceImpl implements SekolahApiService {
 	}
 
 	@Override
+	public List<SekolahResponse> findAllByOperator(String operatorSekolahId) {
+		try {
+			BaseResponse<List<SekolahResponse>> response = restClient.get()
+					.uri("/api/internal/sekolah?operatorSekolahId={operatorSekolahId}", operatorSekolahId)
+					.retrieve()
+					.body(new ParameterizedTypeReference<BaseResponse<List<SekolahResponse>>>() {});
+
+			return requireData(response);
+		} catch (RestClientException exception) {
+			log.error("SIMBG2 request failed", exception);
+			throw new SekolahServiceUnavailableException();
+		}
+	}
+
+	@Override
 	public SekolahResponse findById(String id) {
 		try {
 			BaseResponse<SekolahResponse> response = restClient.get()

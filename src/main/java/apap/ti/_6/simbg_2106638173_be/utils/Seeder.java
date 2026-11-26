@@ -29,7 +29,8 @@ public class Seeder implements CommandLineRunner {
 	// - BAHAN_BAKU_*: bahan baku AKTIF di SIMBG4 (GET /api/bahan, replika SIMBG1), dan nama komponen sama dengan nama bahan bakunya.
 	// - PESANAN_*: pesanan SELESAI atau DITUTUP di SIMBG4 (GET /api/internal/pesanan/{id}) dengan dapurId yang sama dan total
 	//   nilai diterima sama dengan amount ClaimItem yang memakainya.
-	// - LAPORAN_INSIDEN_*: laporan insiden di SIMBG2 (GET /api/internal/insiden/{id}) dengan sekolahId yang sama.
+	// - LAPORAN_INSIDEN_*: laporan insiden di SIMBG2 (GET /api/internal/insiden/{id}) berstatus DITINJAU atau SELESAI dengan
+	//   sekolahId yang sama. SIMBG2 belum punya seed laporan insiden.
 	// - AKUN_*: ADMIN, KOORDINATOR_1, dan KEPALA_SPPG_1 sudah sama dengan akun seed Profile (admin, dummy_koordinator_bgn, dan
 	//   dummy_kepala_sppg). AKUN_KOORDINATOR_2, AKUN_KEPALA_SPPG_2, dan AKUN_KEPALA_SPPG_3 belum ada di seed Profile, jadi
 	//   tambahkan akunnya di Profile (KEPALA_SPPG dengan dapurId DPR0002 dan DPR0003) lalu pakai ID-nya di sini.
@@ -414,10 +415,10 @@ public class Seeder implements CommandLineRunner {
 		}
 
 		if (dendaInsidenRepository.count() == 0) {
-			seedDendaInsiden("DND0001", LAPORAN_INSIDEN_1, SEKOLAH_1, "Kualitas Makanan", 2_500_000L, "Lauk basi ditemukan pada distribusi makan siang 14 Oktober 2026", "DITETAPKAN", LocalDateTime.of(2026, 10, 16, 10, 0), AKUN_KOORDINATOR_1);
-			seedDendaInsiden("DND0002", LAPORAN_INSIDEN_2, SEKOLAH_2, "Keracunan Makanan", 15_000_000L, "23 siswa mengalami gejala keracunan ringan setelah makan siang 8 September 2026", "LUNAS", LocalDateTime.of(2026, 9, 22, 13, 30), AKUN_KOORDINATOR_2);
-			seedDendaInsiden("DND0003", LAPORAN_INSIDEN_3, SEKOLAH_3, "Alergi", 1_000_000L, "Menu mengandung kacang tanpa label alergen", "DIBATALKAN", LocalDateTime.of(2026, 11, 2, 9, 15), AKUN_KOORDINATOR_1);
-			seedDendaInsiden("DND0004", LAPORAN_INSIDEN_4, SEKOLAH_6, "Kualitas Makanan", 5_000_000L, "Nasi kurang matang pada tiga kali distribusi berturut-turut", "DITETAPKAN", LocalDateTime.of(2026, 11, 18, 11, 0), AKUN_ADMIN);
+			seedDendaInsiden("DND0001", LAPORAN_INSIDEN_1, SEKOLAH_1, "Kualitas Makanan", 2_500_000L, "Lauk basi ditemukan pada distribusi makan siang 14 Oktober 2026", "DITETAPKAN", LocalDateTime.of(2026, 10, 16, 10, 0), AKUN_KOORDINATOR_1, null, null, null);
+			seedDendaInsiden("DND0002", LAPORAN_INSIDEN_2, SEKOLAH_2, "Keracunan Makanan", 15_000_000L, "23 siswa mengalami gejala keracunan ringan setelah makan siang 8 September 2026", "LUNAS", LocalDateTime.of(2026, 9, 22, 13, 30), AKUN_KOORDINATOR_2, null, LocalDateTime.of(2026, 10, 6, 14, 0), AKUN_KOORDINATOR_2);
+			seedDendaInsiden("DND0003", LAPORAN_INSIDEN_3, SEKOLAH_3, "Alergi", 1_000_000L, "Menu mengandung kacang tanpa label alergen", "DIBATALKAN", LocalDateTime.of(2026, 11, 2, 9, 15), AKUN_KOORDINATOR_1, "Label alergen ternyata tercantum pada kemasan menu", LocalDateTime.of(2026, 11, 4, 8, 30), AKUN_KOORDINATOR_1);
+			seedDendaInsiden("DND0004", LAPORAN_INSIDEN_4, SEKOLAH_6, "Kualitas Makanan", 5_000_000L, "Nasi kurang matang pada tiga kali distribusi berturut-turut", "DITETAPKAN", LocalDateTime.of(2026, 11, 18, 11, 0), AKUN_ADMIN, null, null, null);
 		}
 	}
 
@@ -483,7 +484,7 @@ public class Seeder implements CommandLineRunner {
 				.build());
 	}
 
-	private void seedDendaInsiden(String id, String laporanInsidenId, String sekolahId, String jenisDenda, long nominal, String alasanPenetapan, String status, LocalDateTime ditetapkanAt, String ditetapkanOleh) {
+	private void seedDendaInsiden(String id, String laporanInsidenId, String sekolahId, String jenisDenda, long nominal, String alasanPenetapan, String status, LocalDateTime ditetapkanAt, String ditetapkanOleh, String alasanPembatalan, LocalDateTime statusDiubahAt, String statusDiubahOleh) {
 		dendaInsidenRepository.save(DendaInsiden.builder()
 				.id(id)
 				.laporanInsidenId(laporanInsidenId)
@@ -494,6 +495,9 @@ public class Seeder implements CommandLineRunner {
 				.status(status)
 				.ditetapkanAt(ditetapkanAt)
 				.ditetapkanOleh(ditetapkanOleh)
+				.alasanPembatalan(alasanPembatalan)
+				.statusDiubahAt(statusDiubahAt)
+				.statusDiubahOleh(statusDiubahOleh)
 				.build());
 	}
 

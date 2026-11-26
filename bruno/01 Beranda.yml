@@ -6,10 +6,13 @@ info:
 http:
   method: GET
   url: "{{simbg5-url}}/home"
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{simbg-token}}"
 
 settings:
   encodeUrl: true
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
