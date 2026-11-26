@@ -12,7 +12,15 @@ http:
       {
         "anggaranId": "ANG0001",
         "claimDate": "2026-11-20",
-        "description": "Klaim MBG November 2026"
+        "description": "Klaim MBG November 2026",
+        "claimItems": [
+          {
+            "budgetComponentId": "BGC0002",
+            "description": "Pisang ambon untuk 100 porsi",
+            "quantity": 100,
+            "unitPrice": 3500
+          }
+        ]
       }
   auth: inherit
 

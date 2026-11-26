@@ -22,7 +22,7 @@ public interface ClaimService {
 
 	Claim findByIdForUpdate(String id, String dapurScope) throws ClaimNotFoundException;
 
-	Claim create(CreateClaimRequest request, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException;
+	Claim create(CreateClaimRequest request, String actorId, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException, EmptyClaimSubmissionException;
 
 	Claim update(String id, UpdateClaimRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException;
 

@@ -73,7 +73,7 @@ class SeederTests {
 	void seedsEveryEntity() {
 		assertEquals(7, anggaranRepository.count());
 		assertEquals(19, budgetComponentRepository.count());
-		assertEquals(17, claimRepository.count());
+		assertEquals(16, claimRepository.count());
 		assertEquals(39, claimItemRepository.count());
 		assertEquals(6, paymentInvoiceRepository.count());
 		assertEquals(6, invoicePaymentRepository.count());
@@ -90,12 +90,11 @@ class SeederTests {
 	@Test
 	void seedsEveryStatus() {
 		List<Claim> claims = claimRepository.findAll();
-		assertEquals(Set.of("DRAFT", "DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN"),
+		assertEquals(Set.of("DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN"),
 				claims.stream().map(Claim::getStatus).collect(Collectors.toSet()));
 		assertTrue(claims.stream().anyMatch(Claim::isFinallyRejected));
 		assertTrue(claims.stream().anyMatch(claim -> claim.getStatus().equals("DITOLAK") && !claim.isFinallyRejected()));
 		assertTrue(claims.stream().anyMatch(claim -> claim.getStatus().equals("DIAJUKAN") && claim.getRejectionCount() > 0));
-		assertTrue(claims.stream().anyMatch(claim -> claim.getStatus().equals("DIBATALKAN") && claim.getSubmittedAt() == null));
 		assertTrue(claims.stream().anyMatch(claim -> claim.getStatus().equals("DIBATALKAN") && claim.getSubmittedAt() != null));
 
 		assertEquals(Set.of("BELUM_DIBAYAR", "DIBAYAR_SEBAGIAN", "LUNAS"),
@@ -134,15 +133,10 @@ class SeederTests {
 				assertEquals(claimItem.getQuantity() * claimItem.getUnitPrice(), claimItem.getAmount(), claimItem.getId());
 			}
 
-			if (claim.getSubmittedAt() == null) {
-				assertNull(claim.getSubmittedBy(), id);
-				assertEquals(0, claim.getRejectionCount(), id);
-				assertTrue(claim.getStatus().equals("DRAFT") || claim.getStatus().equals("DIBATALKAN"), id);
-			} else {
-				assertNotNull(claim.getSubmittedBy(), id);
-				assertFalse(claim.getClaimItems().isEmpty(), id);
-				assertFalse(claim.getSubmittedAt().toLocalDate().isBefore(claim.getClaimDate()), id);
-			}
+			assertNotNull(claim.getSubmittedAt(), id);
+			assertNotNull(claim.getSubmittedBy(), id);
+			assertFalse(claim.getClaimItems().isEmpty(), id);
+			assertFalse(claim.getSubmittedAt().toLocalDate().isBefore(claim.getClaimDate()), id);
 
 			if (claim.getStatus().equals("DISETUJUI")) {
 				assertNotNull(claim.getApprovedBy(), id);

@@ -1,5 +1,6 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +12,9 @@ import apap.ti._6.simbg_2106638173_be.services.ClaimService;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 import javax.crypto.spec.SecretKeySpec;
@@ -47,6 +51,18 @@ class PostgresConcurrencyTests extends ConcurrencyTests {
 	@Override
 	void assertBlocked(Future<?> future) throws Exception {
 		PostgresLocks.assertBlocked(jdbcTemplate, future);
+	}
+
+	@Test
+	void claimSchemaAllowsOnlyTheCurrentStatuses() {
+		String definition = jdbcTemplate.queryForObject("""
+				SELECT pg_get_constraintdef(oid) FROM pg_constraint
+				WHERE conrelid = 'simbg5_test.claim'::regclass AND conname = 'claim_status_valid'
+				""", String.class);
+		Set<String> statuses = Pattern.compile("'([^']+)'").matcher(definition).results()
+				.map(match -> match.group(1))
+				.collect(Collectors.toSet());
+		assertEquals(Set.of("DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN"), statuses);
 	}
 
 	@Test

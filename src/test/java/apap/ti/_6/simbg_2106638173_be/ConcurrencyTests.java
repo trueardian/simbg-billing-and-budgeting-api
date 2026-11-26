@@ -24,6 +24,7 @@ import apap.ti._6.simbg_2106638173_be.services.PaymentInvoiceService;
 import apap.ti._6.simbg_2106638173_be.dto.responses.sekolah.SekolahResponse;
 import apap.ti._6.simbg_2106638173_be.services.SekolahApiService;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -111,9 +112,9 @@ class ConcurrencyTests {
 	}
 
 	@Test
-	void anItemCannotBeAddedWhileTheClaimIsBeingSubmitted() throws Exception {
+	void anItemCannotBeAddedAfterAConcurrentApproval() throws Exception {
 		Throwable failure = failureOfSecond(
-				() -> claimService.updateStatus("CLM0004", status("DIAJUKAN"), "USR0004", null),
+				() -> claimService.updateStatus("CLM0004", status("DISETUJUI"), "USR0003", null),
 				() -> claimItemService.create("CLM0004", item(), null));
 
 		assertInstanceOf(apap.ti._6.simbg_2106638173_be.exceptions.claimitem.ClaimNotEditableException.class, failure);
@@ -121,16 +122,16 @@ class ConcurrencyTests {
 	}
 
 	@Test
-	void aClaimCannotBeEditedWhileItIsBeingSubmitted() throws Exception {
+	void aClaimCannotBeEditedAfterAConcurrentApproval() throws Exception {
 		UpdateClaimRequest update = new UpdateClaimRequest();
 		update.setClaimDate(LocalDate.of(2026, 10, 21));
 
 		Throwable failure = failureOfSecond(
-				() -> claimService.updateStatus("CLM0004", status("DIAJUKAN"), "USR0004", null),
+				() -> claimService.updateStatus("CLM0004", status("DISETUJUI"), "USR0003", null),
 				() -> claimService.update("CLM0004", update, null));
 
 		assertInstanceOf(ClaimNotEditableException.class, failure);
-		assertEquals("DIAJUKAN", find("CLM0004").status());
+		assertEquals("DISETUJUI", find("CLM0004").status());
 	}
 
 	@Test
@@ -174,8 +175,8 @@ class ConcurrencyTests {
 	@Test
 	void concurrentClaimsNeverOverwriteEachOther() throws Exception {
 		Throwable failure = failureOfSecond(
-				() -> claimService.create(claim("ANG0001"), "DPR0001"),
-				() -> claimService.create(claim("ANG0002"), "DPR0002"));
+				() -> claimService.create(claim("ANG0001", "BGC0002"), "USR0001", "DPR0001"),
+				() -> claimService.create(claim("ANG0002", "BGC0006"), "USR0001", "DPR0002"));
 
 		assertInstanceOf(DataIntegrityViolationException.class, failure);
 		assertEquals("DPR0001", find("CLM0018").dapurId());
@@ -255,10 +256,13 @@ class ConcurrencyTests {
 		return request;
 	}
 
-	private static CreateClaimRequest claim(String anggaranId) {
+	private static CreateClaimRequest claim(String anggaranId, String componentId) {
 		CreateClaimRequest request = new CreateClaimRequest();
 		request.setAnggaranId(anggaranId);
 		request.setClaimDate(LocalDate.of(2026, 11, 1));
+		CreateClaimItemRequest item = item();
+		item.setBudgetComponentId(componentId);
+		request.setClaimItems(List.of(item));
 		return request;
 	}
 

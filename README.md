@@ -21,7 +21,7 @@ flowchart LR
 
 - Spring Security memvalidasi JWT dari Profile dan memeriksa role sebelum request sampai ke Controller.
 - Controller menerima request, memvalidasi body dengan `@Valid`, lalu mengubah entitas menjadi DTO lewat `toResponse()`.
-- Service berisi seluruh aturan bisnis. Service hanya memakai repository miliknya sendiri, dan memanggil service lain untuk entitas lain.
+- Service berisi seluruh aturan bisnis. Service memakai repository untuk membaca dan menyimpan data serta memanggil service lain untuk memakai aturan bisnis yang sama.
 - Repository memakai Spring Data JPA.
 - `GlobalExceptionHandler` menangani error dari controller. Filter Spring Security memakai format respons yang sama untuk error autentikasi dan otorisasi.
 
@@ -31,7 +31,7 @@ flowchart LR
 erDiagram
     ANGGARAN ||--o{ BUDGET_COMPONENT : dibagi
     ANGGARAN ||--o{ CLAIM : membiayai
-    CLAIM ||--o{ CLAIM_ITEM : berisi
+    CLAIM ||--|{ CLAIM_ITEM : berisi
     BUDGET_COMPONENT ||--o{ CLAIM_ITEM : dipakai
     CLAIM ||--o| PAYMENT_INVOICE : ditagihkan
     PAYMENT_INVOICE ||--o{ INVOICE_PAYMENT : dibayar
@@ -46,13 +46,12 @@ Referensi ke data service lain disimpan sebagai ID biasa tanpa foreign key: `Ang
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT
-    DRAFT --> DIAJUKAN
-    DRAFT --> DIBATALKAN
+    [*] --> DIAJUKAN: POST /claim
     DIAJUKAN --> DISETUJUI
     DIAJUKAN --> DITOLAK
     DIAJUKAN --> DIBATALKAN
     DITOLAK --> DIAJUKAN: selama belum ditolak 3 kali
+    DITOLAK --> [*]: penolakan ketiga
     DISETUJUI --> [*]
     DIBATALKAN --> [*]
 ```
@@ -99,9 +98,11 @@ Mode biasa membuat `sub` acak, jadi pengguna tersebut tidak punya data sendiri d
 
 API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`.
 
+Untuk skema dari versi sebelum ANG5, sesuaikan data claim dan ganti check constraint `claim_status_valid` agar hanya menerima `DIAJUKAN`, `DISETUJUI`, `DITOLAK`, dan `DIBATALKAN`. Mode `ddl-auto: update` mempertahankan check constraint yang sudah ada. Untuk database pengembangan yang hanya berisi data contoh, skema bisa dibuat ulang agar Hibernate dan Seeder menerapkan aturan terbaru.
+
 Saat aplikasi start, Seeder mengisi data contoh yang konsisten dengan aturan bisnis:
 
-- Saat tabel anggaran kosong: 7 anggaran (AKTIF dan NONAKTIF, satu di atas batas Integer), 19 komponen (masing-masing memakai bahan baku AKTIF dari seed SIMBG1 yang direplikasi SIMBG4, dengan nama komponen sama dengan nama bahan bakunya), 17 claim dengan semua status (termasuk claim yang ditolak final dan yang diajukan ulang), 39 item, 6 invoice dengan semua status, dan 6 pembayaran.
+- Saat tabel anggaran kosong: 7 anggaran (AKTIF dan NONAKTIF, satu di atas batas Integer), 19 komponen (masing-masing memakai bahan baku AKTIF dari seed SIMBG1 yang direplikasi SIMBG4, dengan nama komponen sama dengan nama bahan bakunya), 16 claim dengan semua status (termasuk claim yang ditolak final dan yang diajukan ulang), 39 item, 6 invoice dengan semua status, dan 6 pembayaran.
 - Saat tabel denda insiden kosong: 4 denda dengan semua status.
 
 Start berikutnya tidak menambah data. Pelaku pada data seed memakai ID akun seed Profile, ditambah tiga akun (`USR9001` sampai `USR9003`) yang belum ada di Profile.
@@ -149,15 +150,15 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 | GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen dari bahan baku SIMBG4                                  | ADMIN, KOORDINATOR_BGN                 |
 | PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen dari bahan baku SIMBG4                                    | ADMIN, KOORDINATOR_BGN                 |
-| GET    | `/claim`                               | Daftar claim                                                            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| GET    | `/claim/{id}`                          | Detail claim                                                            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| POST   | `/claim`                               | Tambah claim                                                            | ADMIN, KEPALA_SPPG                     |
-| PUT    | `/claim/{id}`                          | Ubah claim                                                              | ADMIN, KEPALA_SPPG                     |
+| GET    | `/claim`                               | Daftar claim dengan ID, tanggal, total nominal, dan status               | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| GET    | `/claim/{id}`                          | Detail claim beserta daftar item                                        | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
+| POST   | `/claim`                               | Buat dan ajukan claim beserta minimal satu item                          | ADMIN, KEPALA_SPPG                     |
+| PUT    | `/claim/{id}`                          | Ubah tanggal atau deskripsi claim berstatus DIAJUKAN                     | ADMIN, KEPALA_SPPG                     |
 | PATCH  | `/claim/{id}/status`                   | Ubah status claim                                                       | Tergantung status tujuan (lihat bawah) |
 | GET    | `/claim/{claimId}/item`                | Daftar item claim                                                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/claim/{claimId}/item/{id}`           | Detail item claim                                                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| POST   | `/claim/{claimId}/item`                | Tambah item claim                                                       | ADMIN, KEPALA_SPPG                     |
-| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item claim                                                         | ADMIN, KEPALA_SPPG                     |
+| POST   | `/claim/{claimId}/item`                | Tambah item pada claim berstatus DIAJUKAN                                | ADMIN, KEPALA_SPPG                     |
+| PUT    | `/claim/{claimId}/item/{id}`           | Ubah item pada claim berstatus DIAJUKAN                                  | ADMIN, KEPALA_SPPG                     |
 | GET    | `/invoice`                             | Daftar invoice                                                          | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/invoice/{invoiceNumber}`             | Detail invoice beserta claim dasar dan pembayaran                       | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/invoice`                             | Terbitkan invoice                                                       | ADMIN, KOORDINATOR_BGN                 |
@@ -182,7 +183,29 @@ Body tambah dan ubah komponen:
 
 `bahanBakuId`, `allocatedAmount` (lebih dari 0), `maxRate` (lebih dari 0), dan `rateBasis` (`PER_PORSI`, `PER_HARI`, atau `TOTAL`) wajib diisi. `componentName` tidak diterima dari request. Setelah body lolos validasi serta anggaran dan komponennya ditemukan, SIMBG5 memanggil `GET {SIMBG4_BASE_URL}/api/bahan` dengan JWT pengguna (batas waktu koneksi 2 detik dan baca 3 detik), mencari `bahanBakuId` di daftar tersebut, lalu mengisi `componentName` dengan `nama` bahan baku. Bahan baku yang tidak ada dijawab 404. Bahan baku berstatus selain `AKTIF` dijawab 400 saat tambah, dan saat ubah yang mengganti bahan baku. Ubah yang tetap memakai bahan baku lama boleh walaupun bahan bakunya sudah nonaktif. SIMBG4 yang gagal, menolak request, mengirim respons yang tidak bisa dibaca, atau timeout dijawab 503. Pada semua penolakan itu komponen tidak disimpan atau diubah. Setelah itu baru aturan alokasi diperiksa dengan anggaran terkunci: total alokasi tidak boleh melebihi `totalAnggaran`, alokasi tidak boleh di bawah `usedAmount`, dan `maxRate` tidak boleh di bawah harga satuan item claim yang masih dihitung. Daftar dan detail komponen hanya membaca data SIMBG5, jadi tetap berjalan saat SIMBG4 tidak tersedia.
 
-Ubah status claim: DIAJUKAN oleh ADMIN atau KEPALA_SPPG; DISETUJUI, DITOLAK, dan DIBATALKAN oleh ADMIN atau KOORDINATOR_BGN. Pengaju, penyetuju, dan penolak diisi dari `sub` di JWT. `dapurId` claim baru diisi dari klaim `dapurId` di JWT.
+`POST /claim` membuat claim berstatus `DIAJUKAN` pada anggaran `AKTIF`. Kirim `anggaranId`, `claimDate`, deskripsi opsional, dan minimal satu item dalam `claimItems`. Claim dan semua item disimpan dalam satu transaksi. Respons 201 berisi detail claim beserta item dan total nominalnya.
+
+```json
+{
+  "anggaranId": "ANG0001",
+  "claimDate": "2026-11-20",
+  "description": "Klaim MBG November 2026",
+  "claimItems": [
+    {
+      "budgetComponentId": "BGC0002",
+      "description": "Pisang ambon untuk 100 porsi",
+      "quantity": 100,
+      "unitPrice": 3500
+    }
+  ]
+}
+```
+
+Setiap item wajib mengisi `budgetComponentId`, `description`, `quantity`, dan `unitPrice`. `pesananId` opsional. Aturan item berlaku untuk pembuatan claim, penambahan item, dan pengubahan item. Setiap komponen harus berasal dari `anggaranId` claim. Harga satuan paling tinggi sebesar `maxRate`. Nominal item dihitung dari `quantity × unitPrice` dan penggunaan komponen tidak boleh melebihi `allocatedAmount`. Item dari claim yang dibatalkan atau ditolak untuk ketiga kalinya tidak ikut dihitung. Saat item diubah pada komponen yang sama, pemakaian lamanya dikurangkan sebelum nominal baru diperiksa. Penambahan dan pengubahan item memperbarui `totalClaim`.
+
+ADMIN dan KEPALA_SPPG dapat mengajukan claim baru, mengajukan ulang claim yang ditolak kurang dari tiga kali, serta mengubah tanggal, deskripsi, dan item selama statusnya `DIAJUKAN`. Claim yang ditolak harus diajukan ulang sebelum bisa diubah. ADMIN dan KOORDINATOR_BGN dapat menyetujui, menolak, dan membatalkan claim berstatus `DIAJUKAN`. Penolakan membutuhkan `rejectedReason`. Penolakan ketiga bersifat final.
+
+Setiap pengajuan mengisi `submittedAt` dan `submittedBy`. Pengaju, penyetuju, dan penolak diambil dari `sub` JWT. `dapurId` claim baru diambil dari klaim `dapurId` JWT.
 
 KEPALA_SPPG hanya melihat dan mengubah claim, item, dan invoice milik dapurnya. Data dapur lain dijawab 404. Token KEPALA_SPPG tanpa klaim `dapurId` dijawab 401.
 
@@ -217,6 +240,17 @@ Kasus error yang ditangani:
 | Role tidak diizinkan                          | 403    | Akses ditolak untuk peran Anda                           |
 | Body tidak lolos validasi                     | 400    | Menyebut setiap field yang tidak valid                   |
 | JSON rusak, body kosong, format field salah   | 400    | Menjelaskan bagian request yang salah                    |
+| Claim diajukan tanpa item | 400 | Claim harus memiliki minimal satu claim item sebelum diajukan |
+| Anggaran claim nonaktif | 400 | Claim hanya dapat dibuat pada anggaran berstatus AKTIF: ANG0005 |
+| Komponen berasal dari anggaran lain | 400 | Komponen anggaran BGC0006 bukan bagian dari anggaran claim ANG0001 |
+| Harga satuan melebihi tarif maksimum | 400 | Harga satuan tidak boleh melebihi tarif maksimum komponen anggaran |
+| Nominal item overflow atau penggunaan melebihi alokasi komponen | 400 | Total claim item tidak boleh melebihi alokasi dana komponen anggaran |
+| Ubah claim di luar status DIAJUKAN | 400 | Claim hanya dapat diubah saat berstatus DIAJUKAN, status saat ini: DITOLAK |
+| Tambah atau ubah item di luar status DIAJUKAN | 400 | Claim item hanya dapat diubah pada claim berstatus DIAJUKAN, status saat ini: DITOLAK |
+| Transisi status tidak diizinkan | 400 | Perubahan status claim dari DITOLAK ke DISETUJUI tidak diperbolehkan |
+| Penolakan tanpa alasan | 400 | Alasan penolakan wajib diisi saat claim ditolak |
+| Pengajuan ulang setelah penolakan ketiga | 400 | Claim sudah ditolak 3 kali dan tidak dapat diajukan kembali. silakan buat claim baru |
+| Komponen item tidak ditemukan | 404 | Budget component tidak ditemukan: BGC9999 |
 | Data tidak ditemukan                          | 404    | Contoh: Anggaran tidak ditemukan: ANG0099                |
 | Sekolah tidak ada di SIMBG2 (detail sekolah, tambah anggaran) | 404 | Sekolah tidak ditemukan: SKL0099              |
 | Bahan baku tidak ada di SIMBG4 (tambah dan ubah komponen) | 404 | Bahan baku tidak ditemukan: BHN0099                  |
@@ -266,8 +300,6 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 ### Tugas Kelompok
 
 - Soal TK meminta prefix `/api/internal/` untuk endpoint yang dipanggil service lain dan `/api` untuk endpoint lainnya, padahal SIMBG5 punya host dan port sendiri dan tidak punya endpoint yang dipanggil service lain. Saya tidak memakai kedua prefix itu, jadi SIMBG5 juga tidak menerima `X-API-KEY`.
-- Backlog ANG5 menyebut claim baru langsung berstatus DIAJUKAN, padahal claim wajib punya minimal satu item sebelum diajukan dan form FE membuat claim dulu baru item. Saya tambahkan status DRAFT, jadi alurnya DRAFT → DIAJUKAN → DISETUJUI atau DITOLAK, ditambah DIBATALKAN. DIVERIFIKASI tidak saya pakai karena ANG6 tidak punya tahap verifikasi.
-- Backlog ANG5 mengizinkan claim diubah saat DIAJUKAN, padahal claim yang sudah diajukan sedang diperiksa. Saya pilih claim dan item-nya hanya bisa diubah saat DRAFT atau DITOLAK yang belum final.
 - Soal TK menyebut denda insiden milik SIMBG2, tetapi backlog ANG10 meminta SIMBG5 menyimpan DendaInsiden dan MBG2-42 menyatakan SIMBG2 tidak menyimpan denda. Saya ikut backlog, jadi DendaInsiden disimpan di SIMBG5.
 - Backlog tidak membatasi jumlah denda per laporan insiden. Saya batasi satu denda per laporan, apa pun statusnya, supaya tidak ada denda ganda.
 - FE ANG15 menampilkan badge DIBATALKAN untuk invoice, tetapi ANG7 hanya punya BELUM_DIBAYAR, DIBAYAR_SEBAGIAN, dan LUNAS, dan tidak ada aturan yang menghasilkan DIBATALKAN. Saya ikut ANG7.

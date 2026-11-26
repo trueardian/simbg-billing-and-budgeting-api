@@ -11,11 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.CreateBudgetComponentRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.UpdateBudgetComponentRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claimitem.CreateClaimItemRequest;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationBelowUsedAmountException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationExceedsTotalAnggaranException;
 import apap.ti._6.simbg_2106638173_be.services.BudgetComponentService;
-import apap.ti._6.simbg_2106638173_be.services.ClaimItemService;
+import apap.ti._6.simbg_2106638173_be.services.ClaimService;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -62,7 +65,7 @@ class AllocationLockTests {
 	private BudgetComponentService budgetComponentService;
 
 	@Autowired
-	private ClaimItemService claimItemService;
+	private ClaimService claimService;
 
 	@AfterEach
 	void shutDownExecutor() {
@@ -90,12 +93,21 @@ class AllocationLockTests {
 	}
 
 	@Test
-	void componentAllocationCannotDropBelowAConcurrentClaimItem() throws Exception {
+	void componentAllocationCannotDropBelowAConcurrentlySubmittedClaim() throws Exception {
 		CountDownLatch firstSaved = new CountDownLatch(1);
 		CountDownLatch releaseFirst = new CountDownLatch(1);
 
 		Future<?> first = executor.submit(() -> transactionTemplate.executeWithoutResult(transaction -> {
-			claimItemService.create("CLM0004", createClaimItem("BGC0002", 1_000, 3_500L), null);
+			CreateClaimItemRequest item = new CreateClaimItemRequest();
+			item.setBudgetComponentId("BGC0002");
+			item.setDescription("Pisang ambon tambahan");
+			item.setQuantity(1_000);
+			item.setUnitPrice(3_500L);
+			CreateClaimRequest claim = new CreateClaimRequest();
+			claim.setAnggaranId("ANG0001");
+			claim.setClaimDate(LocalDate.of(2026, 11, 1));
+			claim.setClaimItems(List.of(item));
+			claimService.create(claim, "USR0001", null);
 			firstSaved.countDown();
 			await(releaseFirst);
 		}));
@@ -136,15 +148,6 @@ class AllocationLockTests {
 		request.setAllocatedAmount(allocatedAmount);
 		request.setMaxRate(4_000L);
 		request.setRateBasis("PER_PORSI");
-		return request;
-	}
-
-	private static CreateClaimItemRequest createClaimItem(String budgetComponentId, int quantity, long unitPrice) {
-		CreateClaimItemRequest request = new CreateClaimItemRequest();
-		request.setBudgetComponentId(budgetComponentId);
-		request.setDescription("Pisang ambon tambahan");
-		request.setQuantity(quantity);
-		request.setUnitPrice(unitPrice);
 		return request;
 	}
 

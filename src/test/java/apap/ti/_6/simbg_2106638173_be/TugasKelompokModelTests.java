@@ -116,12 +116,9 @@ class TugasKelompokModelTests {
 				"""))
 				.andExpect(status().isCreated());
 		mvc.perform(as(post("/claim"), "ADMIN").content("""
-				{"anggaranId":"ANG0004","claimDate":"2026-11-01"}
-				"""))
-				.andExpect(status().isCreated());
-
-		mvc.perform(as(post("/claim/CLM0018/item"), "ADMIN").content("""
-				{"budgetComponentId":"BGC0020","description":"Item","quantity":2,"unitPrice":9223372036854775807}
+				{"anggaranId":"ANG0004","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0020","description":"Item","quantity":2,"unitPrice":9223372036854775807}
+				]}
 				"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("Total claim item tidak boleh melebihi alokasi dana komponen anggaran"));

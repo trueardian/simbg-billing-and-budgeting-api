@@ -14,6 +14,14 @@ public interface ClaimRepository extends JpaRepository<Claim, String> {
 
 	List<Claim> findAllByDapurIdOrderByIdAsc(String dapurId);
 
+	default Optional<Claim> findVisibleById(String id, String dapurScope) {
+		return findById(id).filter(claim -> claim.isVisibleTo(dapurScope));
+	}
+
+	default Optional<Claim> findVisibleByIdForUpdate(String id, String dapurScope) {
+		return findByIdForUpdate(id).filter(claim -> claim.isVisibleTo(dapurScope));
+	}
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT claim FROM Claim claim WHERE claim.id = :id")
 	Optional<Claim> findByIdForUpdate(String id);

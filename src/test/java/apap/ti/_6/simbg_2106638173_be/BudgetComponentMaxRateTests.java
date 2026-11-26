@@ -77,10 +77,9 @@ class BudgetComponentMaxRateTests {
 				{"bahanBakuId":"BHN0005","allocatedAmount":10000,"maxRate":5000,"rateBasis":"TOTAL"}
 				""")).andExpect(status().isCreated());
 		mvc.perform(as(post("/claim"), "ADMIN", null).content("""
-				{"anggaranId":"ANG0004","claimDate":"2026-11-01"}
-				""")).andExpect(status().isCreated());
-		mvc.perform(as(post("/claim/CLM0018/item"), "ADMIN", null).content("""
-				{"budgetComponentId":"BGC0020","description":"Item","quantity":1,"unitPrice":5000}
+				{"anggaranId":"ANG0004","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0020","description":"Item","quantity":1,"unitPrice":5000}
+				]}
 				""")).andExpect(status().isCreated());
 		String lowerMaxRate = """
 				{"bahanBakuId":"BHN0005","allocatedAmount":10000,"maxRate":4000,"rateBasis":"TOTAL"}

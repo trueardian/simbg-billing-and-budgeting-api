@@ -1,6 +1,8 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -25,6 +28,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties = {
@@ -48,38 +52,203 @@ class ClaimWorkflowTests {
 	@Autowired
 	private MockMvc mvc;
 
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
 	@Test
-	void newClaimStartsAsDraftWithTheDapurFromTheToken() throws Exception {
+	void newClaimSubmitsBothItemsAndRecordsTheActor() throws Exception {
 		mvc.perform(as(post("/claim"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0002")
 				.content("""
-						{"anggaranId":"ANG0001","claimDate":"2026-11-01"}
+						{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+						  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":2,"unitPrice":3500},
+						  {"budgetComponentId":"BGC0002","description":"Pisang tambahan","quantity":1,"unitPrice":3500}
+						]}
 						"""))
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.data.status").value("DRAFT"))
+				.andExpect(jsonPath("$.data.status").value("DIAJUKAN"))
+				.andExpect(jsonPath("$.data.submittedBy").value(KEPALA_SPPG_ID))
+				.andExpect(jsonPath("$.data.submittedAt").isString())
 				.andExpect(jsonPath("$.data.dapurId").value("DPR0002"))
-				.andExpect(jsonPath("$.data.totalClaim").value(0));
+				.andExpect(jsonPath("$.data.anggaranId").value("ANG0001"))
+				.andExpect(jsonPath("$.data.totalClaim").value(10_500L))
+				.andExpect(jsonPath("$.data.claimItems.length()").value(2));
+
+		mvc.perform(as(get("/claim"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0002"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data[?(@.id == 'CLM0018')].claimDate").value(contains("2026-11-01")))
+				.andExpect(jsonPath("$.data[?(@.id == 'CLM0018')].totalClaim").value(contains(10500)))
+				.andExpect(jsonPath("$.data[?(@.id == 'CLM0018')].status").value(contains("DIAJUKAN")));
+
+		mvc.perform(as(get("/claim/CLM0018"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0002"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.claimItems[0].amount").value(7_000L))
+				.andExpect(jsonPath("$.data.claimItems[1].amount").value(3_500L));
 	}
 
 	@Test
 	void newClaimByAnAccountWithoutDapurHasNoDapur() throws Exception {
 		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null)
 				.content("""
-						{"anggaranId":"ANG0001","claimDate":"2026-11-01"}
+						{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+						  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":1,"unitPrice":3500}
+						]}
 						"""))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.dapurId").value(nullValue()));
 	}
 
 	@Test
-	void submissionRecordsTheSubmitterFromTheToken() throws Exception {
-		mvc.perform(as(patch("/claim/CLM0004/status"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0001")
-				.content("""
-						{"status":"DIAJUKAN"}
-						"""))
+	void claimRequiresAtLeastOneValidItem() throws Exception {
+		for (String body : new String[] {
+				"""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01"}
+				""",
+				"""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[]}
+				"""
+		}) {
+			mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content(body))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("Claim harus memiliki minimal satu claim item sebelum diajukan"));
+		}
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content("""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[null]}
+				"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Claim item wajib diisi"));
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content("""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":0,"unitPrice":3500}
+				]}
+				"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Jumlah harus lebih dari 0"));
+	}
+
+	@Test
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
+	void itemsOfTheSameClaimShareTheAllocationAndRollBackTogether() throws Exception {
+		int claimsBefore = jdbcTemplate.queryForObject("SELECT count(*) FROM claim", Integer.class);
+		int itemsBefore = jdbcTemplate.queryForObject("SELECT count(*) FROM claim_item", Integer.class);
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content("""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":1000,"unitPrice":3500},
+				  {"budgetComponentId":"BGC0002","description":"Pisang tambahan","quantity":1000,"unitPrice":3500}
+				]}
+				"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Total claim item tidak boleh melebihi alokasi dana komponen anggaran"));
+
+		assertEquals(claimsBefore, jdbcTemplate.queryForObject("SELECT count(*) FROM claim", Integer.class));
+		assertEquals(itemsBefore, jdbcTemplate.queryForObject("SELECT count(*) FROM claim_item", Integer.class));
+	}
+
+	@Test
+	void onlyAuthorizedRolesCanSubmitAndDecideClaims() throws Exception {
+		mvc.perform(as(post("/claim"), "KOORDINATOR_BGN", KOORDINATOR_ID, null).content("""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":1,"unitPrice":3500}
+				]}
+				"""))
+				.andExpect(status().isForbidden());
+		changeStatus("CLM0008", "KOORDINATOR_BGN", KOORDINATOR_ID, """
+				{"status":"DIAJUKAN"}
+				""").andExpect(status().isForbidden());
+		for (String target : new String[] { "DISETUJUI", "DITOLAK", "DIBATALKAN" }) {
+			changeStatus("CLM0009", "KEPALA_SPPG", KEPALA_SPPG_ID, """
+					{"status":"%s","rejectedReason":"Bukti kurang"}
+					""".formatted(target)).andExpect(status().isForbidden());
+		}
+	}
+
+	@Test
+	void claimAndItemsNeedResubmissionBeforeTheyCanBeEdited() throws Exception {
+		String claimBody = """
+				{"claimDate":"2026-10-16","description":"Klaim yang diperbaiki"}
+				""";
+		String itemBody = """
+				{"budgetComponentId":"BGC0006","description":"Ayam","quantity":1,"unitPrice":9000}
+				""";
+		for (String claimId : new String[] { "CLM0008", "CLM0006", "CLM0014" }) {
+			mvc.perform(as(put("/claim/" + claimId), "ADMIN", KEPALA_SPPG_ID, null).content(claimBody))
+					.andExpect(status().isBadRequest());
+			mvc.perform(as(post("/claim/" + claimId + "/item"), "ADMIN", KEPALA_SPPG_ID, null).content(itemBody))
+					.andExpect(status().isBadRequest());
+		}
+		mvc.perform(as(put("/claim/CLM0008/item/CLI0020"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0002").content(itemBody))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Claim item hanya dapat diubah pada claim berstatus DIAJUKAN, status saat ini: DITOLAK"));
+
+		changeStatus("CLM0008", "KEPALA_SPPG", KEPALA_SPPG_ID, """
+				{"status":"DIAJUKAN"}
+				""").andExpect(status().isOk());
+		mvc.perform(as(put("/claim/CLM0008"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0002").content(claimBody))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.status").value("DIAJUKAN"))
-				.andExpect(jsonPath("$.data.submittedBy").value(KEPALA_SPPG_ID))
-				.andExpect(jsonPath("$.data.submittedAt").isString());
+				.andExpect(jsonPath("$.data.description").value("Klaim yang diperbaiki"));
+		mvc.perform(as(put("/claim/CLM0008/item/CLI0020"), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0002").content(itemBody))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.amount").value(9_000L));
+	}
+
+	@Test
+	void aClaimNeedsAnExistingActiveBudget() throws Exception {
+		String body = """
+				{"anggaranId":"%s","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":1,"unitPrice":3500}
+				]}
+				""";
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content(body.formatted("ANG9999")))
+				.andExpect(status().isNotFound());
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content(body.formatted("ANG0005")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Claim hanya dapat dibuat pada anggaran berstatus AKTIF: ANG0005"));
+	}
+
+	@Test
+	void itemEndpointsDistinguishForeignAndMissingComponents() throws Exception {
+		String foreignComponent = """
+				{"budgetComponentId":"BGC0006","description":"Ayam","quantity":1,"unitPrice":9000}
+				""";
+		String message = "Komponen anggaran BGC0006 bukan bagian dari anggaran claim ANG0001";
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content("""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[%s]}
+				""".formatted(foreignComponent)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(message));
+		mvc.perform(as(post("/claim/CLM0004/item"), "ADMIN", KEPALA_SPPG_ID, null).content(foreignComponent))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(message));
+		mvc.perform(as(put("/claim/CLM0004/item/CLI0011"), "ADMIN", KEPALA_SPPG_ID, null).content(foreignComponent))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(message));
+		mvc.perform(as(post("/claim/CLM0004/item"), "ADMIN", KEPALA_SPPG_ID, null)
+				.content(foreignComponent.replace("BGC0006", "BGC9999")))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.message").value("Budget component tidak ditemukan: BGC9999"));
+	}
+
+	@Test
+	void newClaimRejectsAnItemAboveTheMaximumRate() throws Exception {
+		mvc.perform(as(post("/claim"), "ADMIN", KEPALA_SPPG_ID, null).content("""
+				{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+				  {"budgetComponentId":"BGC0002","description":"Pisang","quantity":1,"unitPrice":4001}
+				]}
+				"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Harga satuan tidak boleh melebihi tarif maksimum komponen anggaran"));
+	}
+
+	@Test
+	void editingAnItemReusesItsOwnAllocation() throws Exception {
+		mvc.perform(as(put("/claim/CLM0004/item/CLI0011"), "ADMIN", KEPALA_SPPG_ID, null).content("""
+				{"budgetComponentId":"BGC0001","description":"Ayam","quantity":6825,"unitPrice":10000}
+				"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.amount").value(68_250_000L));
+		mvc.perform(as(get("/claim/CLM0004"), "ADMIN", KEPALA_SPPG_ID, null))
+				.andExpect(jsonPath("$.data.totalClaim").value(68_250_000L));
+		mvc.perform(as(get("/anggaran/ANG0001/komponen/BGC0001"), "ADMIN", KEPALA_SPPG_ID, null))
+				.andExpect(jsonPath("$.data.usedAmount").value(320_000_000L));
 	}
 
 	@Test
@@ -112,6 +281,8 @@ class ClaimWorkflowTests {
 				""")
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.status").value("DIAJUKAN"))
+				.andExpect(jsonPath("$.data.submittedBy").value(KEPALA_SPPG_ID))
+				.andExpect(jsonPath("$.data.submittedAt").isString())
 				.andExpect(jsonPath("$.data.rejectedBy").value(nullValue()))
 				.andExpect(jsonPath("$.data.rejectedReason").value(nullValue()))
 				.andExpect(jsonPath("$.data.rejectionCount").value(1));
@@ -151,16 +322,17 @@ class ClaimWorkflowTests {
 	}
 
 	@Test
-	void submittedClaimCanBeApprovedOrRejectedDirectly() throws Exception {
-		changeStatus("CLM0004", "KOORDINATOR_BGN", KOORDINATOR_ID, """
+	void invalidStatusTransitionsAreRejected() throws Exception {
+		changeStatus("CLM0008", "KOORDINATOR_BGN", KOORDINATOR_ID, """
 				{"status":"DISETUJUI"}
 				""")
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.message").value("Perubahan status claim dari DRAFT ke DISETUJUI tidak diperbolehkan"));
-		changeStatus("CLM0017", "KOORDINATOR_BGN", KOORDINATOR_ID, """
-				{"status":"DITOLAK","rejectedReason":"Lampiran kurang"}
+				.andExpect(jsonPath("$.message").value("Perubahan status claim dari DITOLAK ke DISETUJUI tidak diperbolehkan"));
+		changeStatus("CLM0003", "ADMIN", KEPALA_SPPG_ID, """
+				{"status":"DIAJUKAN"}
 				""")
-				.andExpect(status().isOk());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Perubahan status claim dari DIAJUKAN ke DIAJUKAN tidak diperbolehkan"));
 	}
 
 	@Test

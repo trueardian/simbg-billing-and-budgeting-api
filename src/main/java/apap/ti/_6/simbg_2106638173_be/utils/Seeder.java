@@ -185,7 +185,9 @@ public class Seeder implements CommandLineRunner {
 					.id("CLM0004")
 					.claimDate(LocalDate.of(2026, 10, 20))
 					.totalClaim(0L)
-					.status("DRAFT")
+					.status("DIAJUKAN")
+					.submittedAt(LocalDateTime.of(2026, 10, 21, 9, 0))
+					.submittedBy(AKUN_KEPALA_SPPG_1)
 					.description("Klaim MBG Oktober 2026")
 					.rejectionCount(0)
 					.dapurId(DAPUR_1)
@@ -198,6 +200,8 @@ public class Seeder implements CommandLineRunner {
 					.claimDate(LocalDate.of(2026, 8, 15))
 					.totalClaim(0L)
 					.status("DIBATALKAN")
+					.submittedAt(LocalDateTime.of(2026, 8, 16, 9, 0))
+					.submittedBy(AKUN_KEPALA_SPPG_1)
 					.description("Klaim tambahan ikan kembung, batal karena stok masih cukup")
 					.rejectionCount(0)
 					.dapurId(DAPUR_1)
@@ -357,17 +361,6 @@ public class Seeder implements CommandLineRunner {
 					.anggaran(ang3)
 					.build());
 			seedClaimItem("CLI0034", clm14, bgc10, "Lauk ayam fillet 600 siswa, 5 hari sekolah", 3_000, 10_000L, null);
-
-			claimRepository.save(Claim.builder()
-					.id("CLM0015")
-					.claimDate(LocalDate.of(2026, 10, 22))
-					.totalClaim(0L)
-					.status("DRAFT")
-					.description("Klaim MBG Oktober 2026, item belum diisi")
-					.rejectionCount(0)
-					.dapurId(DAPUR_3)
-					.anggaran(ang3)
-					.build());
 
 			Claim clm16 = claimRepository.save(Claim.builder()
 					.id("CLM0016")

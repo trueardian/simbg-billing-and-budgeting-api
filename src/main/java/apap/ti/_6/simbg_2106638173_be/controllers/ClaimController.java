@@ -67,7 +67,7 @@ public class ClaimController {
 
 	@PostMapping
 	public ResponseEntity<BaseResponse<ClaimResponse>> create(@Valid @RequestBody CreateClaimRequest request, @AuthenticationPrincipal Jwt actor) {
-		Claim claim = claimService.create(request, actor.getClaimAsString("dapurId"));
+		Claim claim = claimService.create(request, actor.getSubject(), actor.getClaimAsString("dapurId"));
 
 		BaseResponse<ClaimResponse> response = BaseResponse.<ClaimResponse>builder()
 				.status(HttpStatus.CREATED.value())

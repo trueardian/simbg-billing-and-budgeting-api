@@ -69,7 +69,7 @@ class DapurScopeTests {
 	@Test
 	void adminAndCoordinatorSeeEveryDapur() throws Exception {
 		for (String role : new String[] { "ADMIN", "KOORDINATOR_BGN" }) {
-			mvc.perform(as(get("/claim"), role, null)).andExpect(jsonPath("$.data").value(hasSize(17)));
+			mvc.perform(as(get("/claim"), role, null)).andExpect(jsonPath("$.data").value(hasSize(16)));
 			mvc.perform(as(get("/invoice"), role, null)).andExpect(jsonPath("$.data").value(hasSize(6)));
 			mvc.perform(as(get("/claim/CLM0017"), role, null)).andExpect(status().isOk());
 		}

@@ -47,6 +47,11 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 	}
 
 	@Override
+	public BudgetComponent findById(String id) throws BudgetComponentNotFoundException {
+		return budgetComponentRepository.findById(id).orElseThrow(() -> new BudgetComponentNotFoundException(id));
+	}
+
+	@Override
 	public BudgetComponent findById(String anggaranId, String id) throws AnggaranNotFoundException, BudgetComponentNotFoundException {
 		Anggaran anggaran = anggaranService.findById(anggaranId);
 

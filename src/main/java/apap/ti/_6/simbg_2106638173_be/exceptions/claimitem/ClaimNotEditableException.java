@@ -5,8 +5,8 @@ import org.springframework.http.HttpStatus;
 
 public class ClaimNotEditableException extends ApiException {
 
-	public ClaimNotEditableException() {
-		super("Claim item hanya dapat diubah pada claim berstatus DRAFT atau DITOLAK", HttpStatus.BAD_REQUEST);
+	public ClaimNotEditableException(String status) {
+		super("Claim item hanya dapat diubah pada claim berstatus DIAJUKAN, status saat ini: " + status, HttpStatus.BAD_REQUEST);
 	}
 
 }

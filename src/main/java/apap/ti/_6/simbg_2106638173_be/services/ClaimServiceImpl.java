@@ -29,11 +29,14 @@ public class ClaimServiceImpl implements ClaimService {
 
 	private final AnggaranService anggaranService;
 
+	private final ClaimItemService claimItemService;
+
 	private final EntityManager entityManager;
 
-	public ClaimServiceImpl(ClaimRepository claimRepository, AnggaranService anggaranService, EntityManager entityManager) {
+	public ClaimServiceImpl(ClaimRepository claimRepository, AnggaranService anggaranService, ClaimItemService claimItemService, EntityManager entityManager) {
 		this.claimRepository = claimRepository;
 		this.anggaranService = anggaranService;
+		this.claimItemService = claimItemService;
 		this.entityManager = entityManager;
 	}
 
@@ -48,21 +51,23 @@ public class ClaimServiceImpl implements ClaimService {
 
 	@Override
 	public Claim findById(String id, String dapurScope) throws ClaimNotFoundException {
-		return claimRepository.findById(id)
-				.filter(claim -> claim.isVisibleTo(dapurScope))
+		return claimRepository.findVisibleById(id, dapurScope)
 				.orElseThrow(() -> new ClaimNotFoundException(id));
 	}
 
 	@Override
 	public Claim findByIdForUpdate(String id, String dapurScope) throws ClaimNotFoundException {
-		return claimRepository.findByIdForUpdate(id)
-				.filter(claim -> claim.isVisibleTo(dapurScope))
+		return claimRepository.findVisibleByIdForUpdate(id, dapurScope)
 				.orElseThrow(() -> new ClaimNotFoundException(id));
 	}
 
 	@Override
-	public Claim create(CreateClaimRequest request, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException {
-		Anggaran anggaran = anggaranService.findById(request.getAnggaranId());
+	public Claim create(CreateClaimRequest request, String actorId, String dapurId) throws AnggaranNotFoundException, InactiveAnggaranException, EmptyClaimSubmissionException {
+		if (request.getClaimItems() == null || request.getClaimItems().isEmpty()) {
+			throw new EmptyClaimSubmissionException();
+		}
+
+		Anggaran anggaran = anggaranService.findByIdForUpdate(request.getAnggaranId());
 
 		if (!anggaran.getStatus().equals("AKTIF")) {
 			throw new InactiveAnggaranException(anggaran.getId());
@@ -74,7 +79,9 @@ public class ClaimServiceImpl implements ClaimService {
 				.id(id)
 				.claimDate(request.getClaimDate())
 				.totalClaim(0L)
-				.status("DRAFT")
+				.status("DIAJUKAN")
+				.submittedAt(LocalDateTime.now())
+				.submittedBy(actorId)
 				.description(request.getDescription())
 				.rejectionCount(0)
 				.dapurId(dapurId)
@@ -82,6 +89,7 @@ public class ClaimServiceImpl implements ClaimService {
 				.build();
 
 		entityManager.persist(claim);
+		claimItemService.addItemsToNewClaim(claim, request.getClaimItems());
 
 		return claim;
 	}
@@ -90,7 +98,7 @@ public class ClaimServiceImpl implements ClaimService {
 	public Claim update(String id, UpdateClaimRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException {
 		Claim claim = findByIdForUpdate(id, dapurScope);
 
-		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
+		if (!claim.getStatus().equals("DIAJUKAN")) {
 			throw new ClaimNotEditableException(claim.getStatus());
 		}
 
@@ -107,9 +115,8 @@ public class ClaimServiceImpl implements ClaimService {
 		String newStatus = request.getStatus();
 
 		boolean isAllowedTransition = switch (newStatus) {
-			case "DIAJUKAN" -> currentStatus.equals("DRAFT") || currentStatus.equals("DITOLAK");
-			case "DISETUJUI", "DITOLAK" -> currentStatus.equals("DIAJUKAN");
-			case "DIBATALKAN" -> currentStatus.equals("DRAFT") || currentStatus.equals("DIAJUKAN");
+			case "DIAJUKAN" -> currentStatus.equals("DITOLAK");
+			case "DISETUJUI", "DITOLAK", "DIBATALKAN" -> currentStatus.equals("DIAJUKAN");
 			default -> false;
 		};
 

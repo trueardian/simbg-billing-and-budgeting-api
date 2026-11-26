@@ -116,7 +116,9 @@ class Simbg2106638173BeApplicationTests {
 	@ParameterizedTest(name = "{0} sebagai {1}")
 	@MethodSource("endpointRoles")
 	void publicEndpointEnforcesRoles(Endpoint endpoint, String role) throws Exception {
-		ResultActions response = mvc.perform(endpoint.request().header(HttpHeaders.AUTHORIZATION, bearer(role)));
+		String dapurId = endpoint.path().equals("/claim/CLM0008/status") ? "DPR0002" : "DPR0001";
+		String jwt = token(JWT_SECRET, role, Instant.now().plusSeconds(60), dapurId);
+		ResultActions response = mvc.perform(endpoint.request().header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt));
 
 		if (endpoint.allowedRoles().contains(role)) {
 			response.andExpect(status().is2xxSuccessful());
@@ -148,7 +150,9 @@ class Simbg2106638173BeApplicationTests {
 					.header(HttpHeaders.AUTHORIZATION, "Bearer " + sign(JWT_SECRET, claims.build()))
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{"anggaranId":"ANG0001","claimDate":"2026-11-01"}
+							{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[
+							  {"budgetComponentId":"BGC0001","description":"Item test","quantity":1,"unitPrice":1000}
+							]}
 							""")), 401, INVALID_TOKEN_MESSAGE);
 		}
 	}
@@ -250,6 +254,10 @@ class Simbg2106638173BeApplicationTests {
 	}
 
 	private static String token(String secret, String role, Instant expiresAt) {
+		return token(secret, role, expiresAt, "DPR0001");
+	}
+
+	private static String token(String secret, String role, Instant expiresAt, String dapurId) {
 		JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
 				.issuer("http://profile:8080")
 				.subject(ACCOUNT_ID)
@@ -258,7 +266,7 @@ class Simbg2106638173BeApplicationTests {
 				.claim("user_id", ACCOUNT_ID)
 				.claim("username", "test-user")
 				.claim("nama", "Nama Pengguna")
-				.claim("dapurId", "DPR0001")
+				.claim("dapurId", dapurId)
 				.claim("sekolahId", "SKL0001");
 		if (expiresAt != null) {
 			claims.expiresAt(expiresAt);
@@ -302,8 +310,8 @@ class Simbg2106638173BeApplicationTests {
 				new Endpoint(HttpMethod.GET, "/claim", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/claim", """
-						{"anggaranId":"ANG0001","claimDate":"2026-11-01"}
-						""", ADMIN_AND_HEAD),
+						{"anggaranId":"ANG0001","claimDate":"2026-11-01","claimItems":[%s]}
+						""".formatted(claimItem), ADMIN_AND_HEAD),
 				new Endpoint(HttpMethod.PUT, "/claim/CLM0004", """
 						{"claimDate":"2026-11-01"}
 						""", ADMIN_AND_HEAD),
@@ -311,7 +319,7 @@ class Simbg2106638173BeApplicationTests {
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004/item/CLI0011", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/claim/CLM0004/item", claimItem, ADMIN_AND_HEAD),
 				new Endpoint(HttpMethod.PUT, "/claim/CLM0004/item/CLI0011", claimItem, ADMIN_AND_HEAD),
-				new Endpoint(HttpMethod.PATCH, "/claim/CLM0004/status", """
+				new Endpoint(HttpMethod.PATCH, "/claim/CLM0008/status", """
 						{"status":"DIAJUKAN"}
 						""", ADMIN_AND_HEAD),
 				new Endpoint(HttpMethod.PATCH, "/claim/CLM0003/status", """

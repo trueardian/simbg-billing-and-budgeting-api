@@ -17,6 +17,8 @@ public interface BudgetComponentService {
 
 	List<BudgetComponent> findAllByAnggaranId(String anggaranId) throws AnggaranNotFoundException;
 
+	BudgetComponent findById(String id) throws BudgetComponentNotFoundException;
+
 	BudgetComponent findById(String anggaranId, String id) throws AnggaranNotFoundException, BudgetComponentNotFoundException;
 
 	BudgetComponent create(String anggaranId, CreateBudgetComponentRequest request, String token) throws AnggaranNotFoundException, BahanBakuNotFoundException, BahanBakuNonaktifException, BahanBakuServiceUnavailableException, AllocationExceedsTotalAnggaranException;

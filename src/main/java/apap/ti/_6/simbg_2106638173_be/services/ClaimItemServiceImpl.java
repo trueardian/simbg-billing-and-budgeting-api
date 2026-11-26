@@ -8,11 +8,13 @@ import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claimitem.AmountExceedsAllocatedAmountException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claimitem.ClaimItemNotFoundException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claimitem.ClaimNotEditableException;
+import apap.ti._6.simbg_2106638173_be.exceptions.claimitem.ComponentOutsideClaimBudgetException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claimitem.UnitPriceExceedsMaxRateException;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.models.ClaimItem;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimItemRepository;
+import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -25,7 +27,7 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 	private final ClaimItemRepository claimItemRepository;
 
-	private final ClaimService claimService;
+	private final ClaimRepository claimRepository;
 
 	private final BudgetComponentService budgetComponentService;
 
@@ -33,9 +35,9 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 	private final EntityManager entityManager;
 
-	public ClaimItemServiceImpl(ClaimItemRepository claimItemRepository, ClaimService claimService, BudgetComponentService budgetComponentService, AnggaranService anggaranService, EntityManager entityManager) {
+	public ClaimItemServiceImpl(ClaimItemRepository claimItemRepository, ClaimRepository claimRepository, BudgetComponentService budgetComponentService, AnggaranService anggaranService, EntityManager entityManager) {
 		this.claimItemRepository = claimItemRepository;
-		this.claimService = claimService;
+		this.claimRepository = claimRepository;
 		this.budgetComponentService = budgetComponentService;
 		this.anggaranService = anggaranService;
 		this.entityManager = entityManager;
@@ -43,39 +45,38 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 
 	@Override
 	public List<ClaimItem> findAllByClaimId(String claimId, String dapurScope) throws ClaimNotFoundException {
-		Claim claim = claimService.findById(claimId, dapurScope);
+		Claim claim = claimRepository.findVisibleById(claimId, dapurScope)
+				.orElseThrow(() -> new ClaimNotFoundException(claimId));
 
 		return claimItemRepository.findAllByClaimOrderByIdAsc(claim);
 	}
 
 	@Override
 	public ClaimItem findById(String claimId, String id, String dapurScope) throws ClaimNotFoundException, ClaimItemNotFoundException {
-		Claim claim = claimService.findById(claimId, dapurScope);
+		Claim claim = claimRepository.findVisibleById(claimId, dapurScope)
+				.orElseThrow(() -> new ClaimNotFoundException(claimId));
 
 		return claimItemRepository.findByIdAndClaim(id, claim).orElseThrow(() -> new ClaimItemNotFoundException(id));
 	}
 
 	@Override
+	public void addItemsToNewClaim(Claim claim, List<CreateClaimItemRequest> requests) {
+		for (CreateClaimItemRequest request : requests) {
+			addItem(claim, request);
+		}
+	}
+
+	@Override
 	public ClaimItem create(String claimId, CreateClaimItemRequest request, String dapurScope) throws ClaimNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
-		Claim claim = claimService.findByIdForUpdate(claimId, dapurScope);
-
-		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
-			throw new ClaimNotEditableException();
-		}
-
+		Claim claim = findEditableClaimForUpdate(claimId, dapurScope);
 		anggaranService.findByIdForUpdate(claim.getAnggaran().getId());
-		BudgetComponent budgetComponent = budgetComponentService.findById(claim.getAnggaran().getId(), request.getBudgetComponentId());
 
-		if (request.getUnitPrice() > budgetComponent.getMaxRate()) {
-			throw new UnitPriceExceedsMaxRateException();
-		}
+		return addItem(claim, request);
+	}
 
-		long amount;
-		try {
-			amount = Math.multiplyExact(request.getQuantity(), request.getUnitPrice());
-		} catch (ArithmeticException exception) {
-			throw new AmountExceedsAllocatedAmountException();
-		}
+	private ClaimItem addItem(Claim claim, CreateClaimItemRequest request) {
+		BudgetComponent budgetComponent = findComponentForClaim(claim, request.getBudgetComponentId());
+		long amount = calculateAmount(budgetComponent, request.getQuantity(), request.getUnitPrice());
 
 		if (amount > budgetComponent.getAllocatedAmount() - budgetComponent.calculateUsedAmount()) {
 			throw new AmountExceedsAllocatedAmountException();
@@ -94,43 +95,29 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 				.budgetComponent(budgetComponent)
 				.build();
 
-		entityManager.persist(claimItem);
-
 		claim.getClaimItems().add(claimItem);
-		claim.setTotalClaim(claim.getClaimItems().stream()
-				.mapToLong(ClaimItem::getAmount)
-				.sum());
+		budgetComponent.getClaimItems().add(claimItem);
+		entityManager.persist(claimItem);
+		claim.setTotalClaim(claim.getTotalClaim() + amount);
 
 		return claimItem;
 	}
 
 	@Override
 	public ClaimItem update(String claimId, String id, UpdateClaimItemRequest request, String dapurScope) throws ClaimNotFoundException, ClaimItemNotFoundException, ClaimNotEditableException, AnggaranNotFoundException, BudgetComponentNotFoundException, UnitPriceExceedsMaxRateException, AmountExceedsAllocatedAmountException {
-		Claim claim = claimService.findByIdForUpdate(claimId, dapurScope);
+		Claim claim = findEditableClaimForUpdate(claimId, dapurScope);
 		anggaranService.findByIdForUpdate(claim.getAnggaran().getId());
 		ClaimItem claimItem = claimItemRepository.findByIdAndClaim(id, claim).orElseThrow(() -> new ClaimItemNotFoundException(id));
 
-		if ((!claim.getStatus().equals("DRAFT") && !claim.getStatus().equals("DITOLAK")) || claim.isFinallyRejected()) {
-			throw new ClaimNotEditableException();
-		}
-
-		BudgetComponent budgetComponent = budgetComponentService.findById(claim.getAnggaran().getId(), request.getBudgetComponentId());
-
-		if (request.getUnitPrice() > budgetComponent.getMaxRate()) {
-			throw new UnitPriceExceedsMaxRateException();
-		}
-
-		long amount;
-		try {
-			amount = Math.multiplyExact(request.getQuantity(), request.getUnitPrice());
-		} catch (ArithmeticException exception) {
-			throw new AmountExceedsAllocatedAmountException();
-		}
-
+		BudgetComponent budgetComponent = findComponentForClaim(claim, request.getBudgetComponentId());
+		long amount = calculateAmount(budgetComponent, request.getQuantity(), request.getUnitPrice());
+		long oldAmount = claimItem.getAmount();
+		BudgetComponent oldComponent = claimItem.getBudgetComponent();
+		boolean staysOnSameComponent = budgetComponent.getId().equals(oldComponent.getId());
 		long usedAmountByOtherClaimItems = budgetComponent.calculateUsedAmount();
 
-		if (budgetComponent.getId().equals(claimItem.getBudgetComponent().getId())) {
-			usedAmountByOtherClaimItems -= claimItem.getAmount();
+		if (staysOnSameComponent) {
+			usedAmountByOtherClaimItems -= oldAmount;
 		}
 
 		if (amount > budgetComponent.getAllocatedAmount() - usedAmountByOtherClaimItems) {
@@ -142,15 +129,48 @@ public class ClaimItemServiceImpl implements ClaimItemService {
 		claimItem.setUnitPrice(request.getUnitPrice());
 		claimItem.setAmount(amount);
 		claimItem.setPesananId(request.getPesananId());
-		claimItem.setBudgetComponent(budgetComponent);
+		if (!staysOnSameComponent) {
+			oldComponent.getClaimItems().remove(claimItem);
+			budgetComponent.getClaimItems().add(claimItem);
+			claimItem.setBudgetComponent(budgetComponent);
+		}
+		claim.setTotalClaim(claim.getTotalClaim() - oldAmount + amount);
 
-		ClaimItem savedClaimItem = claimItemRepository.save(claimItem);
+		return claimItem;
+	}
 
-		claim.setTotalClaim(claim.getClaimItems().stream()
-				.mapToLong(ClaimItem::getAmount)
-				.sum());
+	private Claim findEditableClaimForUpdate(String claimId, String dapurScope) {
+		Claim claim = claimRepository.findVisibleByIdForUpdate(claimId, dapurScope)
+				.orElseThrow(() -> new ClaimNotFoundException(claimId));
 
-		return savedClaimItem;
+		if (!claim.getStatus().equals("DIAJUKAN")) {
+			throw new ClaimNotEditableException(claim.getStatus());
+		}
+
+		return claim;
+	}
+
+	private BudgetComponent findComponentForClaim(Claim claim, String componentId) {
+		BudgetComponent component = budgetComponentService.findById(componentId);
+		String anggaranId = claim.getAnggaran().getId();
+
+		if (!component.getAnggaran().getId().equals(anggaranId)) {
+			throw new ComponentOutsideClaimBudgetException(componentId, anggaranId);
+		}
+
+		return component;
+	}
+
+	private long calculateAmount(BudgetComponent component, int quantity, long unitPrice) {
+		if (unitPrice > component.getMaxRate()) {
+			throw new UnitPriceExceedsMaxRateException();
+		}
+
+		try {
+			return Math.multiplyExact(quantity, unitPrice);
+		} catch (ArithmeticException exception) {
+			throw new AmountExceedsAllocatedAmountException();
+		}
 	}
 
 }

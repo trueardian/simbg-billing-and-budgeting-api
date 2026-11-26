@@ -41,7 +41,7 @@ public class Claim extends BaseEntity {
 	@Column(nullable = false, check = @CheckConstraint(name = "claim_total_claim_not_negative", constraint = "total_claim >= 0"))
 	private Long totalClaim;
 
-	@Column(nullable = false, check = @CheckConstraint(name = "claim_status_valid", constraint = "status IN ('DRAFT', 'DIAJUKAN', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN')"))
+	@Column(nullable = false, check = @CheckConstraint(name = "claim_status_valid", constraint = "status IN ('DIAJUKAN', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN')"))
 	private String status;
 
 	private LocalDateTime submittedAt;
