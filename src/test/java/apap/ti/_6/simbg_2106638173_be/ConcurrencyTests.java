@@ -231,7 +231,7 @@ class ConcurrencyTests {
 	private static CreateClaimItemRequest item() {
 		CreateClaimItemRequest request = new CreateClaimItemRequest();
 		request.setBudgetComponentId("BGC0002");
-		request.setDescription("Susu UHT tambahan");
+		request.setDescription("Pisang ambon tambahan");
 		request.setQuantity(1);
 		request.setUnitPrice(3_500L);
 		return request;

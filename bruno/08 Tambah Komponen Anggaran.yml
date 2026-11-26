@@ -5,17 +5,16 @@ info:
 
 http:
   method: POST
-  url: "{{simbg5-url}}/anggaran/ANG0001/komponen"
+  url: "{{simbg5-url}}/anggaran/ANG0004/komponen"
   body:
     type: json
     data: |-
       {
-        "componentName": "Telur Ayam",
+        "bahanBakuId": "BHN0005",
         "allocatedAmount": 5000000,
         "maxRate": 2500000,
         "rateBasis": "TOTAL",
-        "description": "Pengadaan telur ayam ras per pesanan pembelian",
-        "bahanBakuId": "BHN0003"
+        "description": "Pengadaan telur ayam per pesanan pembelian"
       }
   auth: inherit
 

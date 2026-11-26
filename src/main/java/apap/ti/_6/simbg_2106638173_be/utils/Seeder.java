@@ -26,7 +26,7 @@ public class Seeder implements CommandLineRunner {
 	// Integrasi: ID di bawah ini milik service lain dan harus sama dengan seed service pemiliknya:
 	// - SEKOLAH_*: sekolah di SIMBG2 (GET /api/internal/sekolah).
 	// - DAPUR_*: dapur di SIMBG3 (GET /api/dapur), sama dengan dapurId akun Kepala SPPG di Profile.
-	// - BAHAN_BAKU_*: bahan baku di SIMBG1 (GET /api/internal/bahan-baku) atau SIMBG4, sesuai sumber yang disepakati.
+	// - BAHAN_BAKU_*: bahan baku AKTIF di SIMBG4 (GET /api/bahan, replika SIMBG1), dan nama komponen sama dengan nama bahan bakunya.
 	// - PESANAN_*: pesanan SELESAI atau DITUTUP di SIMBG4 (GET /api/internal/pesanan/{id}) dengan dapurId yang sama dan total
 	//   nilai diterima sama dengan amount ClaimItem yang memakainya.
 	// - LAPORAN_INSIDEN_*: laporan insiden di SIMBG2 (GET /api/internal/insiden/{id}) dengan sekolahId yang sama.
@@ -43,8 +43,14 @@ public class Seeder implements CommandLineRunner {
 	private static final String DAPUR_2 = "DPR0002";
 	private static final String DAPUR_3 = "DPR0003";
 	private static final String BAHAN_BAKU_BERAS = "BHN0001";
-	private static final String BAHAN_BAKU_SUSU = "BHN0002";
-	private static final String BAHAN_BAKU_TELUR = "BHN0003";
+	private static final String BAHAN_BAKU_AYAM = "BHN0004";
+	private static final String BAHAN_BAKU_TELUR = "BHN0005";
+	private static final String BAHAN_BAKU_IKAN = "BHN0006";
+	private static final String BAHAN_BAKU_TAHU = "BHN0008";
+	private static final String BAHAN_BAKU_TEMPE = "BHN0009";
+	private static final String BAHAN_BAKU_WORTEL = "BHN0010";
+	private static final String BAHAN_BAKU_BAYAM = "BHN0011";
+	private static final String BAHAN_BAKU_PISANG = "BHN0012";
 	private static final String PESANAN_1 = "PO0001";
 	private static final String PESANAN_2 = "PO0002";
 	private static final String PESANAN_3 = "PO0003";
@@ -90,37 +96,37 @@ public class Seeder implements CommandLineRunner {
 	public void run(String... args) {
 		if (anggaranRepository.count() == 0) {
 			Anggaran ang1 = seedAnggaran("ANG0001", SEKOLAH_1, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 12, 31), 500_000_000L, "AKTIF", "Anggaran MBG semester ganjil 2026/2027");
-			BudgetComponent bgc1 = seedBudgetComponent("BGC0001", ang1, "Bahan Makanan", 320_000_000L, 10_000L, "PER_PORSI", "Lauk pauk, sayur, dan buah", null);
-			BudgetComponent bgc2 = seedBudgetComponent("BGC0002", ang1, "Susu UHT", 60_000_000L, 4_000L, "PER_PORSI", "Susu UHT kotak 200 ml", BAHAN_BAKU_SUSU);
-			BudgetComponent bgc3 = seedBudgetComponent("BGC0003", ang1, "Operasional Dapur", 60_000_000L, 1_000_000L, "PER_HARI", "Gas, air, listrik, dan kebersihan dapur", null);
-			BudgetComponent bgc4 = seedBudgetComponent("BGC0004", ang1, "Peralatan Makan", 15_000_000L, 15_000_000L, "TOTAL", "Ompreng, sendok, dan wadah distribusi", null);
-			BudgetComponent bgc5 = seedBudgetComponent("BGC0005", ang1, "Beras", 40_000_000L, 15_000_000L, "TOTAL", "Pengadaan beras medium per pesanan pembelian", BAHAN_BAKU_BERAS);
+			BudgetComponent bgc1 = seedBudgetComponent("BGC0001", ang1, "Daging Ayam Fillet", 320_000_000L, 10_000L, "PER_PORSI", "Lauk ayam untuk paket makan siang", BAHAN_BAKU_AYAM);
+			BudgetComponent bgc2 = seedBudgetComponent("BGC0002", ang1, "Pisang Ambon", 60_000_000L, 4_000L, "PER_PORSI", "Satu buah pisang per porsi", BAHAN_BAKU_PISANG);
+			BudgetComponent bgc3 = seedBudgetComponent("BGC0003", ang1, "Bayam Hijau", 60_000_000L, 1_000_000L, "PER_HARI", "Sayur bayam untuk seluruh siswa per hari", BAHAN_BAKU_BAYAM);
+			BudgetComponent bgc4 = seedBudgetComponent("BGC0004", ang1, "Ikan Kembung Segar", 15_000_000L, 15_000_000L, "TOTAL", "Pengadaan ikan kembung per pesanan pembelian", BAHAN_BAKU_IKAN);
+			BudgetComponent bgc5 = seedBudgetComponent("BGC0005", ang1, "Beras Putih Premium", 40_000_000L, 15_000_000L, "TOTAL", "Pengadaan beras per pesanan pembelian", BAHAN_BAKU_BERAS);
 
 			Anggaran ang2 = seedAnggaran("ANG0002", SEKOLAH_2, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 12, 31), 380_000_000L, "AKTIF", "Anggaran MBG semester ganjil 2026/2027");
-			BudgetComponent bgc6 = seedBudgetComponent("BGC0006", ang2, "Bahan Makanan", 250_000_000L, 10_000L, "PER_PORSI", "Beras, lauk pauk, sayur, dan buah", null);
-			BudgetComponent bgc7 = seedBudgetComponent("BGC0007", ang2, "Distribusi Makanan", 40_000_000L, 400_000L, "PER_HARI", "Sewa kendaraan pengantar ke sekolah", null);
-			BudgetComponent bgc8 = seedBudgetComponent("BGC0008", ang2, "Honor Relawan Dapur", 60_000_000L, 1_200_000L, "PER_HARI", "Honor harian empat relawan dapur", null);
+			BudgetComponent bgc6 = seedBudgetComponent("BGC0006", ang2, "Daging Ayam Fillet", 250_000_000L, 10_000L, "PER_PORSI", "Lauk ayam untuk paket makan siang", BAHAN_BAKU_AYAM);
+			BudgetComponent bgc7 = seedBudgetComponent("BGC0007", ang2, "Tahu Putih", 40_000_000L, 400_000L, "PER_HARI", "Lauk tahu untuk seluruh siswa per hari", BAHAN_BAKU_TAHU);
+			BudgetComponent bgc8 = seedBudgetComponent("BGC0008", ang2, "Tempe Kedelai", 60_000_000L, 1_200_000L, "PER_HARI", "Lauk tempe untuk seluruh siswa per hari", BAHAN_BAKU_TEMPE);
 			BudgetComponent bgc9 = seedBudgetComponent("BGC0009", ang2, "Telur Ayam", 20_000_000L, 5_000_000L, "TOTAL", "Pengadaan telur ayam ras per pesanan pembelian", BAHAN_BAKU_TELUR);
 
 			Anggaran ang3 = seedAnggaran("ANG0003", SEKOLAH_3, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 12, 31), 520_000_000L, "AKTIF", "Anggaran MBG semester ganjil 2026/2027, seluruhnya sudah dialokasikan");
-			BudgetComponent bgc10 = seedBudgetComponent("BGC0010", ang3, "Bahan Makanan", 400_000_000L, 10_000L, "PER_PORSI", "Beras, lauk pauk, sayur, dan buah", null);
-			BudgetComponent bgc11 = seedBudgetComponent("BGC0011", ang3, "Susu UHT", 80_000_000L, 4_000L, "PER_PORSI", "Susu UHT kotak 200 ml", BAHAN_BAKU_SUSU);
-			BudgetComponent bgc12 = seedBudgetComponent("BGC0012", ang3, "Sosialisasi Gizi", 10_000_000L, 10_000_000L, "TOTAL", "Penyuluhan gizi untuk siswa dan orang tua", null);
-			BudgetComponent bgc13 = seedBudgetComponent("BGC0013", ang3, "Operasional Dapur", 30_000_000L, 1_000_000L, "PER_HARI", "Gas, air, listrik, dan kebersihan dapur", null);
+			BudgetComponent bgc10 = seedBudgetComponent("BGC0010", ang3, "Daging Ayam Fillet", 400_000_000L, 10_000L, "PER_PORSI", "Lauk ayam untuk paket makan siang", BAHAN_BAKU_AYAM);
+			BudgetComponent bgc11 = seedBudgetComponent("BGC0011", ang3, "Pisang Ambon", 80_000_000L, 4_000L, "PER_PORSI", "Satu buah pisang per porsi", BAHAN_BAKU_PISANG);
+			BudgetComponent bgc12 = seedBudgetComponent("BGC0012", ang3, "Wortel Segar", 10_000_000L, 10_000_000L, "TOTAL", "Pengadaan wortel per pesanan pembelian", BAHAN_BAKU_WORTEL);
+			BudgetComponent bgc13 = seedBudgetComponent("BGC0013", ang3, "Bayam Hijau", 30_000_000L, 1_000_000L, "PER_HARI", "Sayur bayam untuk seluruh siswa per hari", BAHAN_BAKU_BAYAM);
 
 			seedAnggaran("ANG0004", SEKOLAH_4, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 12, 31), 300_000_000L, "AKTIF", null);
 
 			Anggaran ang5 = seedAnggaran("ANG0005", SEKOLAH_1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 6, 30), 400_000_000L, "NONAKTIF", "Anggaran MBG semester genap 2025/2026 yang sudah berakhir");
-			seedBudgetComponent("BGC0014", ang5, "Bahan Makanan", 320_000_000L, 10_000L, "PER_PORSI", "Beras, lauk pauk, sayur, dan buah", null);
-			seedBudgetComponent("BGC0015", ang5, "Distribusi Makanan", 40_000_000L, 400_000L, "PER_HARI", "Sewa kendaraan pengantar ke sekolah", null);
+			seedBudgetComponent("BGC0014", ang5, "Daging Ayam Fillet", 320_000_000L, 10_000L, "PER_PORSI", "Lauk ayam untuk paket makan siang", BAHAN_BAKU_AYAM);
+			seedBudgetComponent("BGC0015", ang5, "Tahu Putih", 40_000_000L, 400_000L, "PER_HARI", "Lauk tahu untuk seluruh siswa per hari", BAHAN_BAKU_TAHU);
 
 			Anggaran ang6 = seedAnggaran("ANG0006", SEKOLAH_5, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 6, 30), 420_000_000L, "NONAKTIF", "Rencana anggaran MBG semester genap 2026/2027, belum diaktifkan");
-			seedBudgetComponent("BGC0016", ang6, "Bahan Makanan", 300_000_000L, 10_000L, "PER_PORSI", "Beras, lauk pauk, sayur, dan buah", null);
+			seedBudgetComponent("BGC0016", ang6, "Daging Ayam Fillet", 300_000_000L, 10_000L, "PER_PORSI", "Lauk ayam untuk paket makan siang", BAHAN_BAKU_AYAM);
 
 			Anggaran ang7 = seedAnggaran("ANG0007", SEKOLAH_6, LocalDate.of(2026, 7, 1), LocalDate.of(2027, 6, 30), 2_750_000_000L, "AKTIF", "Anggaran MBG tahun ajaran 2026/2027 untuk sekolah dengan 1.200 siswa");
-			BudgetComponent bgc17 = seedBudgetComponent("BGC0017", ang7, "Bahan Makanan", 1_800_000_000L, 12_000L, "PER_PORSI", "Lauk pauk, sayur, dan buah", null);
-			BudgetComponent bgc18 = seedBudgetComponent("BGC0018", ang7, "Beras", 300_000_000L, 60_000_000L, "TOTAL", "Pengadaan beras medium per pesanan pembelian", BAHAN_BAKU_BERAS);
-			BudgetComponent bgc19 = seedBudgetComponent("BGC0019", ang7, "Operasional Dapur", 150_000_000L, 1_500_000L, "PER_HARI", "Gas, air, listrik, dan kebersihan dapur", null);
+			BudgetComponent bgc17 = seedBudgetComponent("BGC0017", ang7, "Daging Ayam Fillet", 1_800_000_000L, 12_000L, "PER_PORSI", "Lauk ayam untuk paket makan siang", BAHAN_BAKU_AYAM);
+			BudgetComponent bgc18 = seedBudgetComponent("BGC0018", ang7, "Beras Putih Premium", 300_000_000L, 60_000_000L, "TOTAL", "Pengadaan beras per pesanan pembelian", BAHAN_BAKU_BERAS);
+			BudgetComponent bgc19 = seedBudgetComponent("BGC0019", ang7, "Bayam Hijau", 150_000_000L, 1_500_000L, "PER_HARI", "Sayur bayam untuk seluruh siswa per hari", BAHAN_BAKU_BAYAM);
 
 			Claim clm1 = claimRepository.save(Claim.builder()
 					.id("CLM0001")
@@ -136,9 +142,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_1)
 					.anggaran(ang1)
 					.build());
-			seedClaimItem("CLI0001", clm1, bgc1, "Paket makan siang 500 siswa, 12 hari sekolah", 6_000, 9_500L, null);
-			seedClaimItem("CLI0002", clm1, bgc2, "Susu UHT 500 siswa, 12 hari sekolah", 6_000, 3_500L, null);
-			seedClaimItem("CLI0003", clm1, bgc4, "Pengadaan 500 set ompreng stainless", 1, 12_500_000L, null);
+			seedClaimItem("CLI0001", clm1, bgc1, "Lauk ayam fillet 500 siswa, 12 hari sekolah", 6_000, 9_500L, null);
+			seedClaimItem("CLI0002", clm1, bgc2, "Pisang ambon 500 siswa, 12 hari sekolah", 6_000, 3_500L, null);
+			seedClaimItem("CLI0003", clm1, bgc4, "Pembelian ikan kembung 500 kg", 1, 12_500_000L, null);
 			seedClaimItem("CLI0004", clm1, bgc5, "Pembelian beras 1.000 kg", 1, 13_500_000L, PESANAN_1);
 
 			Claim clm2 = claimRepository.save(Claim.builder()
@@ -155,9 +161,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_1)
 					.anggaran(ang1)
 					.build());
-			seedClaimItem("CLI0005", clm2, bgc1, "Paket makan siang 500 siswa, 20 hari sekolah", 10_000, 9_500L, null);
-			seedClaimItem("CLI0006", clm2, bgc2, "Susu UHT 500 siswa, 20 hari sekolah", 10_000, 3_500L, null);
-			seedClaimItem("CLI0007", clm2, bgc3, "Operasional dapur 20 hari", 20, 950_000L, null);
+			seedClaimItem("CLI0005", clm2, bgc1, "Lauk ayam fillet 500 siswa, 20 hari sekolah", 10_000, 9_500L, null);
+			seedClaimItem("CLI0006", clm2, bgc2, "Pisang ambon 500 siswa, 20 hari sekolah", 10_000, 3_500L, null);
+			seedClaimItem("CLI0007", clm2, bgc3, "Bayam hijau 20 hari", 20, 950_000L, null);
 			seedClaimItem("CLI0008", clm2, bgc5, "Pembelian beras 1.000 kg", 1, 13_800_000L, PESANAN_2);
 
 			Claim clm3 = claimRepository.save(Claim.builder()
@@ -172,8 +178,8 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_1)
 					.anggaran(ang1)
 					.build());
-			seedClaimItem("CLI0009", clm3, bgc1, "Paket makan siang 500 siswa, 21 hari sekolah", 10_500, 9_500L, null);
-			seedClaimItem("CLI0010", clm3, bgc3, "Operasional dapur 21 hari", 21, 950_000L, null);
+			seedClaimItem("CLI0009", clm3, bgc1, "Lauk ayam fillet 500 siswa, 21 hari sekolah", 10_500, 9_500L, null);
+			seedClaimItem("CLI0010", clm3, bgc3, "Bayam hijau 21 hari", 21, 950_000L, null);
 
 			Claim clm4 = claimRepository.save(Claim.builder()
 					.id("CLM0004")
@@ -185,19 +191,19 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_1)
 					.anggaran(ang1)
 					.build());
-			seedClaimItem("CLI0011", clm4, bgc1, "Paket makan siang 500 siswa, 12 hari sekolah", 6_000, 9_500L, null);
+			seedClaimItem("CLI0011", clm4, bgc1, "Lauk ayam fillet 500 siswa, 12 hari sekolah", 6_000, 9_500L, null);
 
 			Claim clm5 = claimRepository.save(Claim.builder()
 					.id("CLM0005")
 					.claimDate(LocalDate.of(2026, 8, 15))
 					.totalClaim(0L)
 					.status("DIBATALKAN")
-					.description("Klaim tambahan peralatan makan, batal karena ompreng masih cukup")
+					.description("Klaim tambahan ikan kembung, batal karena stok masih cukup")
 					.rejectionCount(0)
 					.dapurId(DAPUR_1)
 					.anggaran(ang1)
 					.build());
-			seedClaimItem("CLI0012", clm5, bgc4, "Tambahan 100 set ompreng stainless", 1, 2_500_000L, null);
+			seedClaimItem("CLI0012", clm5, bgc4, "Tambahan ikan kembung 100 kg", 1, 2_500_000L, null);
 
 			Claim clm6 = claimRepository.save(Claim.builder()
 					.id("CLM0006")
@@ -213,9 +219,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_2)
 					.anggaran(ang2)
 					.build());
-			seedClaimItem("CLI0013", clm6, bgc6, "Paket makan siang 400 siswa, 12 hari sekolah", 4_800, 9_000L, null);
-			seedClaimItem("CLI0014", clm6, bgc7, "Sewa mobil boks pengantar, 12 hari", 12, 350_000L, null);
-			seedClaimItem("CLI0015", clm6, bgc8, "Honor relawan dapur, 12 hari", 12, 1_200_000L, null);
+			seedClaimItem("CLI0013", clm6, bgc6, "Lauk ayam fillet 400 siswa, 12 hari sekolah", 4_800, 9_000L, null);
+			seedClaimItem("CLI0014", clm6, bgc7, "Tahu putih, 12 hari", 12, 350_000L, null);
+			seedClaimItem("CLI0015", clm6, bgc8, "Tempe kedelai, 12 hari", 12, 1_200_000L, null);
 
 			Claim clm7 = claimRepository.save(Claim.builder()
 					.id("CLM0007")
@@ -231,9 +237,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_2)
 					.anggaran(ang2)
 					.build());
-			seedClaimItem("CLI0016", clm7, bgc6, "Paket makan siang 400 siswa, 20 hari sekolah", 8_000, 9_000L, null);
-			seedClaimItem("CLI0017", clm7, bgc7, "Sewa mobil boks pengantar, 20 hari", 20, 350_000L, null);
-			seedClaimItem("CLI0018", clm7, bgc8, "Honor relawan dapur, 20 hari", 20, 1_200_000L, null);
+			seedClaimItem("CLI0016", clm7, bgc6, "Lauk ayam fillet 400 siswa, 20 hari sekolah", 8_000, 9_000L, null);
+			seedClaimItem("CLI0017", clm7, bgc7, "Tahu putih, 20 hari", 20, 350_000L, null);
+			seedClaimItem("CLI0018", clm7, bgc8, "Tempe kedelai, 20 hari", 20, 1_200_000L, null);
 			seedClaimItem("CLI0019", clm7, bgc9, "Pembelian telur ayam 150 kg", 1, 4_200_000L, PESANAN_3);
 
 			Claim clm8 = claimRepository.save(Claim.builder()
@@ -250,8 +256,8 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_2)
 					.anggaran(ang2)
 					.build());
-			seedClaimItem("CLI0020", clm8, bgc6, "Paket makan siang 400 siswa, 21 hari sekolah", 9_200, 9_000L, null);
-			seedClaimItem("CLI0021", clm8, bgc7, "Sewa mobil boks pengantar, 21 hari", 21, 350_000L, null);
+			seedClaimItem("CLI0020", clm8, bgc6, "Lauk ayam fillet 400 siswa, 21 hari sekolah", 9_200, 9_000L, null);
+			seedClaimItem("CLI0021", clm8, bgc7, "Tahu putih, 21 hari", 21, 350_000L, null);
 
 			Claim clm9 = claimRepository.save(Claim.builder()
 					.id("CLM0009")
@@ -265,8 +271,8 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_2)
 					.anggaran(ang2)
 					.build());
-			seedClaimItem("CLI0022", clm9, bgc6, "Paket makan siang 400 siswa, 11 hari sekolah", 4_400, 9_000L, null);
-			seedClaimItem("CLI0023", clm9, bgc8, "Honor relawan dapur, 11 hari", 11, 1_200_000L, null);
+			seedClaimItem("CLI0022", clm9, bgc6, "Lauk ayam fillet 400 siswa, 11 hari sekolah", 4_400, 9_000L, null);
+			seedClaimItem("CLI0023", clm9, bgc8, "Tempe kedelai, 11 hari", 11, 1_200_000L, null);
 
 			Claim clm10 = claimRepository.save(Claim.builder()
 					.id("CLM0010")
@@ -283,7 +289,7 @@ public class Seeder implements CommandLineRunner {
 					.anggaran(ang2)
 					.build());
 			seedClaimItem("CLI0024", clm10, bgc9, "Pembelian telur ayam 120 kg", 1, 3_600_000L, PESANAN_4);
-			seedClaimItem("CLI0025", clm10, bgc7, "Sewa mobil boks pengantar, 10 hari", 10, 350_000L, null);
+			seedClaimItem("CLI0025", clm10, bgc7, "Tahu putih, 10 hari", 10, 350_000L, null);
 
 			Claim clm11 = claimRepository.save(Claim.builder()
 					.id("CLM0011")
@@ -299,9 +305,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_3)
 					.anggaran(ang3)
 					.build());
-			seedClaimItem("CLI0026", clm11, bgc10, "Paket makan siang 600 siswa, 12 hari sekolah", 7_200, 10_000L, null);
-			seedClaimItem("CLI0027", clm11, bgc11, "Susu UHT 600 siswa, 12 hari sekolah", 7_200, 4_000L, null);
-			seedClaimItem("CLI0028", clm11, bgc12, "Penyuluhan gizi bersama puskesmas", 1, 6_500_000L, null);
+			seedClaimItem("CLI0026", clm11, bgc10, "Lauk ayam fillet 600 siswa, 12 hari sekolah", 7_200, 10_000L, null);
+			seedClaimItem("CLI0027", clm11, bgc11, "Pisang ambon 600 siswa, 12 hari sekolah", 7_200, 4_000L, null);
+			seedClaimItem("CLI0028", clm11, bgc12, "Pembelian wortel segar 650 kg", 1, 6_500_000L, null);
 
 			Claim clm12 = claimRepository.save(Claim.builder()
 					.id("CLM0012")
@@ -317,8 +323,8 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_3)
 					.anggaran(ang3)
 					.build());
-			seedClaimItem("CLI0029", clm12, bgc10, "Paket makan siang 600 siswa, 20 hari sekolah", 12_000, 10_000L, null);
-			seedClaimItem("CLI0030", clm12, bgc13, "Operasional dapur 10 hari", 10, 1_000_000L, null);
+			seedClaimItem("CLI0029", clm12, bgc10, "Lauk ayam fillet 600 siswa, 20 hari sekolah", 12_000, 10_000L, null);
+			seedClaimItem("CLI0030", clm12, bgc13, "Bayam hijau 10 hari", 10, 1_000_000L, null);
 
 			Claim clm13 = claimRepository.save(Claim.builder()
 					.id("CLM0013")
@@ -334,9 +340,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_3)
 					.anggaran(ang3)
 					.build());
-			seedClaimItem("CLI0031", clm13, bgc10, "Paket makan siang 600 siswa, 21 hari sekolah", 12_600, 10_000L, null);
-			seedClaimItem("CLI0032", clm13, bgc11, "Susu UHT 600 siswa, 21 hari sekolah", 12_600, 4_000L, null);
-			seedClaimItem("CLI0033", clm13, bgc13, "Operasional dapur 21 hari", 21, 950_000L, null);
+			seedClaimItem("CLI0031", clm13, bgc10, "Lauk ayam fillet 600 siswa, 21 hari sekolah", 12_600, 10_000L, null);
+			seedClaimItem("CLI0032", clm13, bgc11, "Pisang ambon 600 siswa, 21 hari sekolah", 12_600, 4_000L, null);
+			seedClaimItem("CLI0033", clm13, bgc13, "Bayam hijau 21 hari", 21, 950_000L, null);
 
 			Claim clm14 = claimRepository.save(Claim.builder()
 					.id("CLM0014")
@@ -350,7 +356,7 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_3)
 					.anggaran(ang3)
 					.build());
-			seedClaimItem("CLI0034", clm14, bgc10, "Paket makan siang 600 siswa, 5 hari sekolah", 3_000, 10_000L, null);
+			seedClaimItem("CLI0034", clm14, bgc10, "Lauk ayam fillet 600 siswa, 5 hari sekolah", 3_000, 10_000L, null);
 
 			claimRepository.save(Claim.builder()
 					.id("CLM0015")
@@ -377,9 +383,9 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_1)
 					.anggaran(ang7)
 					.build());
-			seedClaimItem("CLI0035", clm16, bgc17, "Paket makan siang 1.200 siswa, 20 hari sekolah", 24_000, 11_500L, null);
+			seedClaimItem("CLI0035", clm16, bgc17, "Lauk ayam fillet 1.200 siswa, 20 hari sekolah", 24_000, 11_500L, null);
 			seedClaimItem("CLI0036", clm16, bgc18, "Pembelian beras 4.000 kg", 1, 54_000_000L, PESANAN_5);
-			seedClaimItem("CLI0037", clm16, bgc19, "Operasional dapur 20 hari", 20, 1_400_000L, null);
+			seedClaimItem("CLI0037", clm16, bgc19, "Bayam hijau 20 hari", 20, 1_400_000L, null);
 
 			Claim clm17 = claimRepository.save(Claim.builder()
 					.id("CLM0017")
@@ -392,8 +398,8 @@ public class Seeder implements CommandLineRunner {
 					.rejectionCount(0)
 					.anggaran(ang7)
 					.build());
-			seedClaimItem("CLI0038", clm17, bgc17, "Paket makan siang 1.200 siswa, 21 hari sekolah", 25_200, 11_500L, null);
-			seedClaimItem("CLI0039", clm17, bgc19, "Operasional dapur 21 hari", 21, 1_400_000L, null);
+			seedClaimItem("CLI0038", clm17, bgc17, "Lauk ayam fillet 1.200 siswa, 21 hari sekolah", 25_200, 11_500L, null);
+			seedClaimItem("CLI0039", clm17, bgc19, "Bayam hijau 21 hari", 21, 1_400_000L, null);
 
 			PaymentInvoice inv1 = seedPaymentInvoice("INV-MBG-2026-0001", clm1, LocalDate.of(2026, 8, 7), LocalDate.of(2026, 9, 6));
 			seedInvoicePayment("PAY0001", inv1, 50_000_000L, LocalDate.of(2026, 8, 20), "TRF-BNI-20260820-001", AKUN_KOORDINATOR_1);

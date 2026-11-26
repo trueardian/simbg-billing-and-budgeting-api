@@ -2,7 +2,11 @@ package apap.ti._6.simbg_2106638173_be.services;
 
 import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.CreateBudgetComponentRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.budgetcomponent.UpdateBudgetComponentRequest;
+import apap.ti._6.simbg_2106638173_be.dto.responses.bahanbaku.BahanBakuResponse;
 import apap.ti._6.simbg_2106638173_be.exceptions.anggaran.AnggaranNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.bahanbaku.BahanBakuNonaktifException;
+import apap.ti._6.simbg_2106638173_be.exceptions.bahanbaku.BahanBakuNotFoundException;
+import apap.ti._6.simbg_2106638173_be.exceptions.bahanbaku.BahanBakuServiceUnavailableException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationBelowUsedAmountException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.AllocationExceedsTotalAnggaranException;
 import apap.ti._6.simbg_2106638173_be.exceptions.budgetcomponent.BudgetComponentNotFoundException;
@@ -24,11 +28,14 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 
 	private final AnggaranService anggaranService;
 
+	private final BahanBakuApiService bahanBakuApiService;
+
 	private final EntityManager entityManager;
 
-	public BudgetComponentServiceImpl(BudgetComponentRepository budgetComponentRepository, AnggaranService anggaranService, EntityManager entityManager) {
+	public BudgetComponentServiceImpl(BudgetComponentRepository budgetComponentRepository, AnggaranService anggaranService, BahanBakuApiService bahanBakuApiService, EntityManager entityManager) {
 		this.budgetComponentRepository = budgetComponentRepository;
 		this.anggaranService = anggaranService;
+		this.bahanBakuApiService = bahanBakuApiService;
 		this.entityManager = entityManager;
 	}
 
@@ -47,7 +54,14 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 	}
 
 	@Override
-	public BudgetComponent create(String anggaranId, CreateBudgetComponentRequest request) throws AnggaranNotFoundException, AllocationExceedsTotalAnggaranException {
+	public BudgetComponent create(String anggaranId, CreateBudgetComponentRequest request, String token) throws AnggaranNotFoundException, BahanBakuNotFoundException, BahanBakuNonaktifException, BahanBakuServiceUnavailableException, AllocationExceedsTotalAnggaranException {
+		anggaranService.findById(anggaranId);
+
+		BahanBakuResponse bahanBaku = bahanBakuApiService.findById(request.getBahanBakuId(), token);
+		if (!bahanBaku.getStatus().equals("AKTIF")) {
+			throw new BahanBakuNonaktifException(request.getBahanBakuId());
+		}
+
 		Anggaran anggaran = anggaranService.findByIdForUpdate(anggaranId);
 
 		long totalAllocated = anggaran.getBudgetComponents().stream()
@@ -62,7 +76,7 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 
 		BudgetComponent budgetComponent = BudgetComponent.builder()
 				.id(id)
-				.componentName(request.getComponentName())
+				.componentName(bahanBaku.getNama())
 				.allocatedAmount(request.getAllocatedAmount())
 				.maxRate(request.getMaxRate())
 				.rateBasis(request.getRateBasis())
@@ -77,9 +91,16 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 	}
 
 	@Override
-	public BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request) throws AnggaranNotFoundException, BudgetComponentNotFoundException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException, MaxRateBelowUsedUnitPriceException {
+	public BudgetComponent update(String anggaranId, String id, UpdateBudgetComponentRequest request, String token) throws AnggaranNotFoundException, BudgetComponentNotFoundException, BahanBakuNotFoundException, BahanBakuNonaktifException, BahanBakuServiceUnavailableException, AllocationExceedsTotalAnggaranException, AllocationBelowUsedAmountException, MaxRateBelowUsedUnitPriceException {
+		BudgetComponent budgetComponent = findById(anggaranId, id);
+
+		BahanBakuResponse bahanBaku = bahanBakuApiService.findById(request.getBahanBakuId(), token);
+		boolean bahanBakuChanged = !request.getBahanBakuId().equals(budgetComponent.getBahanBakuId());
+		if (bahanBakuChanged && !bahanBaku.getStatus().equals("AKTIF")) {
+			throw new BahanBakuNonaktifException(request.getBahanBakuId());
+		}
+
 		Anggaran anggaran = anggaranService.findByIdForUpdate(anggaranId);
-		BudgetComponent budgetComponent = budgetComponentRepository.findByIdAndAnggaran(id, anggaran).orElseThrow(() -> new BudgetComponentNotFoundException(id));
 
 		long totalAllocatedByOtherComponents = anggaran.getBudgetComponents().stream()
 				.filter(otherBudgetComponent -> !otherBudgetComponent.getId().equals(id))
@@ -99,7 +120,7 @@ public class BudgetComponentServiceImpl implements BudgetComponentService {
 			throw new MaxRateBelowUsedUnitPriceException(highestUsedUnitPrice);
 		}
 
-		budgetComponent.setComponentName(request.getComponentName());
+		budgetComponent.setComponentName(bahanBaku.getNama());
 		budgetComponent.setAllocatedAmount(request.getAllocatedAmount());
 		budgetComponent.setMaxRate(request.getMaxRate());
 		budgetComponent.setRateBasis(request.getRateBasis());

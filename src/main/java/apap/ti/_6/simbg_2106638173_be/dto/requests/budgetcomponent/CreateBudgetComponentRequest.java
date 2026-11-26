@@ -12,9 +12,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class CreateBudgetComponentRequest {
 
-	@NotBlank(message = "Nama komponen wajib diisi")
-	@Size(max = 255, message = "Nama komponen maksimal 255 karakter")
-	private String componentName;
+	@NotBlank(message = "Bahan baku wajib diisi")
+	private String bahanBakuId;
 
 	@NotNull(message = "Alokasi dana wajib diisi")
 	@Positive(message = "Alokasi dana harus lebih dari 0")
@@ -30,8 +29,5 @@ public class CreateBudgetComponentRequest {
 
 	@Size(max = 255, message = "Deskripsi maksimal 255 karakter")
 	private String description;
-
-	@Size(max = 255, message = "Bahan baku maksimal 255 karakter")
-	private String bahanBakuId;
 
 }

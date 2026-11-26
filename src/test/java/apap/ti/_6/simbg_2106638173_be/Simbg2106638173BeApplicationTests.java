@@ -1,5 +1,8 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import apap.ti._6.simbg_2106638173_be.services.BahanBakuApiService;
+import apap.ti._6.simbg_2106638173_be.dto.responses.bahanbaku.BahanBakuResponse;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -80,6 +83,18 @@ class Simbg2106638173BeApplicationTests {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@MockitoBean
+	private BahanBakuApiService bahanBakuApiService;
+
+	@BeforeEach
+	void stubSimbg4() {
+		when(bahanBakuApiService.findById(anyString(), anyString())).thenReturn(BahanBakuResponse.builder()
+				.id("BHN0005")
+				.nama("Telur Ayam")
+				.status("AKTIF")
+				.build());
+	}
 
 	@MockitoBean
 	private SekolahApiService sekolahApiService;
@@ -279,10 +294,10 @@ class Simbg2106638173BeApplicationTests {
 				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001/komponen", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/anggaran/ANG0001/komponen/BGC0001", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.POST, "/anggaran/ANG0001/komponen", """
-						{"componentName":"Komponen test","allocatedAmount":1000,"maxRate":100,"rateBasis":"PER_PORSI"}
+						{"bahanBakuId":"BHN0004","allocatedAmount":1000,"maxRate":100,"rateBasis":"PER_PORSI"}
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.PUT, "/anggaran/ANG0001/komponen/BGC0001", """
-						{"componentName":"Komponen test","allocatedAmount":320000000,"maxRate":10000,"rateBasis":"PER_PORSI"}
+						{"bahanBakuId":"BHN0004","allocatedAmount":320000000,"maxRate":10000,"rateBasis":"PER_PORSI"}
 						""", ADMIN_AND_COORDINATOR),
 				new Endpoint(HttpMethod.GET, "/claim", null, SIMBG5_ROLES),
 				new Endpoint(HttpMethod.GET, "/claim/CLM0004", null, SIMBG5_ROLES),

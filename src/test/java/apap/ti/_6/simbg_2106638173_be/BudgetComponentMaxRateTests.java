@@ -1,5 +1,11 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.junit.jupiter.api.BeforeEach;
+import apap.ti._6.simbg_2106638173_be.services.BahanBakuApiService;
+import apap.ti._6.simbg_2106638173_be.dto.responses.bahanbaku.BahanBakuResponse;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -44,6 +50,18 @@ class BudgetComponentMaxRateTests {
 	@Autowired
 	private MockMvc mvc;
 
+	@MockitoBean
+	private BahanBakuApiService bahanBakuApiService;
+
+	@BeforeEach
+	void stubSimbg4() {
+		when(bahanBakuApiService.findById(anyString(), anyString())).thenReturn(BahanBakuResponse.builder()
+				.id("BHN0005")
+				.nama("Telur Ayam")
+				.status("AKTIF")
+				.build());
+	}
+
 	@Test
 	void maxRateCannotDropBelowAUsedUnitPrice() throws Exception {
 		updatePeralatanMakan(12_499_999L)
@@ -56,7 +74,7 @@ class BudgetComponentMaxRateTests {
 	@Test
 	void cancelledClaimItemsDoNotHoldTheMaxRate() throws Exception {
 		mvc.perform(as(post("/anggaran/ANG0004/komponen"), "ADMIN", null).content("""
-				{"componentName":"Komponen","allocatedAmount":10000,"maxRate":5000,"rateBasis":"TOTAL"}
+				{"bahanBakuId":"BHN0005","allocatedAmount":10000,"maxRate":5000,"rateBasis":"TOTAL"}
 				""")).andExpect(status().isCreated());
 		mvc.perform(as(post("/claim"), "ADMIN", null).content("""
 				{"anggaranId":"ANG0004","claimDate":"2026-11-01"}
@@ -65,7 +83,7 @@ class BudgetComponentMaxRateTests {
 				{"budgetComponentId":"BGC0020","description":"Item","quantity":1,"unitPrice":5000}
 				""")).andExpect(status().isCreated());
 		String lowerMaxRate = """
-				{"componentName":"Komponen","allocatedAmount":10000,"maxRate":4000,"rateBasis":"TOTAL"}
+				{"bahanBakuId":"BHN0005","allocatedAmount":10000,"maxRate":4000,"rateBasis":"TOTAL"}
 				""";
 		mvc.perform(as(put("/anggaran/ANG0004/komponen/BGC0020"), "ADMIN", null).content(lowerMaxRate))
 				.andExpect(status().isBadRequest());
@@ -80,7 +98,7 @@ class BudgetComponentMaxRateTests {
 
 	private ResultActions updatePeralatanMakan(long maxRate) throws Exception {
 		return mvc.perform(as(put("/anggaran/ANG0001/komponen/BGC0004"), "ADMIN", null).content("""
-				{"componentName":"Peralatan Makan","allocatedAmount":15000000,"maxRate":%d,"rateBasis":"TOTAL"}
+				{"bahanBakuId":"BHN0006","allocatedAmount":15000000,"maxRate":%d,"rateBasis":"TOTAL"}
 				""".formatted(maxRate)));
 	}
 

@@ -1,5 +1,11 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.junit.jupiter.api.BeforeEach;
+import apap.ti._6.simbg_2106638173_be.services.BahanBakuApiService;
+import apap.ti._6.simbg_2106638173_be.dto.responses.bahanbaku.BahanBakuResponse;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -40,6 +46,18 @@ class AllocationLockTests {
 	@Autowired
 	private TransactionTemplate transactionTemplate;
 
+	@MockitoBean
+	private BahanBakuApiService bahanBakuApiService;
+
+	@BeforeEach
+	void stubSimbg4() {
+		when(bahanBakuApiService.findById(anyString(), anyString())).thenReturn(BahanBakuResponse.builder()
+				.id("BHN0005")
+				.nama("Telur Ayam")
+				.status("AKTIF")
+				.build());
+	}
+
 	@Autowired
 	private BudgetComponentService budgetComponentService;
 
@@ -57,12 +75,12 @@ class AllocationLockTests {
 		CountDownLatch releaseFirst = new CountDownLatch(1);
 
 		Future<?> first = executor.submit(() -> transactionTemplate.executeWithoutResult(transaction -> {
-			budgetComponentService.create("ANG0004", createComponent(200_000_000L));
+			budgetComponentService.create("ANG0004", createComponent(200_000_000L), "token");
 			firstSaved.countDown();
 			await(releaseFirst);
 		}));
 		firstSaved.await();
-		Future<?> second = executor.submit(() -> budgetComponentService.create("ANG0004", createComponent(200_000_000L)));
+		Future<?> second = executor.submit(() -> budgetComponentService.create("ANG0004", createComponent(200_000_000L), "token"));
 
 		assertBlocked(second);
 		releaseFirst.countDown();
@@ -82,7 +100,7 @@ class AllocationLockTests {
 			await(releaseFirst);
 		}));
 		firstSaved.await();
-		Future<?> second = executor.submit(() -> budgetComponentService.update("ANG0001", "BGC0002", updateComponent(57_000_000L)));
+		Future<?> second = executor.submit(() -> budgetComponentService.update("ANG0001", "BGC0002", updateComponent(57_000_000L), "token"));
 
 		assertBlocked(second);
 		releaseFirst.countDown();
@@ -105,7 +123,7 @@ class AllocationLockTests {
 
 	private static CreateBudgetComponentRequest createComponent(long allocatedAmount) {
 		CreateBudgetComponentRequest request = new CreateBudgetComponentRequest();
-		request.setComponentName("Bahan Makanan");
+		request.setBahanBakuId("BHN0004");
 		request.setAllocatedAmount(allocatedAmount);
 		request.setMaxRate(10_000L);
 		request.setRateBasis("PER_PORSI");
@@ -114,7 +132,7 @@ class AllocationLockTests {
 
 	private static UpdateBudgetComponentRequest updateComponent(long allocatedAmount) {
 		UpdateBudgetComponentRequest request = new UpdateBudgetComponentRequest();
-		request.setComponentName("Susu UHT");
+		request.setBahanBakuId("BHN0012");
 		request.setAllocatedAmount(allocatedAmount);
 		request.setMaxRate(4_000L);
 		request.setRateBasis("PER_PORSI");
@@ -124,7 +142,7 @@ class AllocationLockTests {
 	private static CreateClaimItemRequest createClaimItem(String budgetComponentId, int quantity, long unitPrice) {
 		CreateClaimItemRequest request = new CreateClaimItemRequest();
 		request.setBudgetComponentId(budgetComponentId);
-		request.setDescription("Susu UHT tambahan");
+		request.setDescription("Pisang ambon tambahan");
 		request.setQuantity(quantity);
 		request.setUnitPrice(unitPrice);
 		return request;

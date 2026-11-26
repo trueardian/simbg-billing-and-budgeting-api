@@ -45,9 +45,7 @@ public class BudgetComponent extends BaseEntity {
 
 	private String description;
 
-	// Integrasi SIMBG1 atau SIMBG4 (sumber bahan baku belum disepakati): BudgetComponentServiceImpl.create dan update harus
-	// memeriksa bahanBakuId lewat endpoint internal bahan baku milik service yang disepakati, misalnya GET /api/internal/bahan-baku
-	// di SIMBG1. Tolak bahan baku yang tidak ada atau nonaktif, dan isi componentName dari nama bahan baku.
+	@Column(nullable = false)
 	private String bahanBakuId;
 
 	@ManyToOne

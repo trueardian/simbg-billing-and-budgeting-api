@@ -40,7 +40,7 @@ erDiagram
     }
 ```
 
-Referensi ke data service lain disimpan sebagai ID biasa tanpa foreign key: `Anggaran.sekolahId` dan `DendaInsiden.sekolahId` (SIMBG2), `DendaInsiden.laporanInsidenId` (SIMBG2), `BudgetComponent.bahanBakuId` (SIMBG1 atau SIMBG4), `ClaimItem.pesananId` (SIMBG4), dan `Claim.dapurId` (dari token, dapur milik SIMBG3). Semua nominal uang bertipe `Long`.
+Referensi ke data service lain disimpan sebagai ID biasa tanpa foreign key: `Anggaran.sekolahId` dan `DendaInsiden.sekolahId` (SIMBG2), `DendaInsiden.laporanInsidenId` (SIMBG2), `BudgetComponent.bahanBakuId` (SIMBG4, replika bahan baku SIMBG1), `ClaimItem.pesananId` (SIMBG4), dan `Claim.dapurId` (dari token, dapur milik SIMBG3). Semua nominal uang bertipe `Long`.
 
 ### Status Claim
 
@@ -82,7 +82,7 @@ docker compose up -d
 cp .env.example .env
 ```
 
-Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah` dan semua endpoint `/anggaran` tanpa `/komponen` menjawab 500. `PROFILE_BASE_URL` dan `SIMBG4_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
+Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah` dan semua endpoint `/anggaran` tanpa `/komponen` menjawab 500. Bahan baku diambil dari SIMBG4, jadi isi `SIMBG4_BASE_URL` (alamat tanpa `/api`, bawaannya `http://localhost:8084` jika variabelnya tidak ada). SIMBG4 harus memakai `JWT_SECRET` yang sama karena SIMBG5 meneruskan JWT pengguna ke SIMBG4. `PROFILE_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
 
 ```bash
 ./gradlew bootRun
@@ -101,7 +101,7 @@ API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`.
 
 Saat aplikasi start, Seeder mengisi data contoh yang konsisten dengan aturan bisnis:
 
-- Saat tabel anggaran kosong: 7 anggaran (AKTIF dan NONAKTIF, satu di atas batas Integer), 19 komponen, 17 claim dengan semua status (termasuk claim yang ditolak final dan yang diajukan ulang), 39 item, 6 invoice dengan semua status, dan 6 pembayaran.
+- Saat tabel anggaran kosong: 7 anggaran (AKTIF dan NONAKTIF, satu di atas batas Integer), 19 komponen (masing-masing memakai bahan baku AKTIF dari seed SIMBG1 yang direplikasi SIMBG4, dengan nama komponen sama dengan nama bahan bakunya), 17 claim dengan semua status (termasuk claim yang ditolak final dan yang diajukan ulang), 39 item, 6 invoice dengan semua status, dan 6 pembayaran.
 - Saat tabel denda insiden kosong: 4 denda dengan semua status.
 
 Start berikutnya tidak menambah data. Pelaku pada data seed memakai ID akun seed Profile, ditambah tiga akun (`USR9001` sampai `USR9003`) yang belum ada di Profile.
@@ -147,8 +147,8 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 | POST   | `/anggaran`                            | Tambah anggaran untuk sekolah yang ada di SIMBG2                        | ADMIN, KOORDINATOR_BGN                 |
 | GET    | `/anggaran/{anggaranId}/komponen`      | Daftar komponen anggaran                                                | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/anggaran/{anggaranId}/komponen/{id}` | Detail komponen                                                         | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
-| POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen                                                         | ADMIN, KOORDINATOR_BGN                 |
-| PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen                                                           | ADMIN, KOORDINATOR_BGN                 |
+| POST   | `/anggaran/{anggaranId}/komponen`      | Tambah komponen dari bahan baku SIMBG4                                  | ADMIN, KOORDINATOR_BGN                 |
+| PUT    | `/anggaran/{anggaranId}/komponen/{id}` | Ubah komponen dari bahan baku SIMBG4                                    | ADMIN, KOORDINATOR_BGN                 |
 | GET    | `/claim`                               | Daftar claim                                                            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | GET    | `/claim/{id}`                          | Detail claim                                                            | ADMIN, KOORDINATOR_BGN, KEPALA_SPPG    |
 | POST   | `/claim`                               | Tambah claim                                                            | ADMIN, KEPALA_SPPG                     |
@@ -167,6 +167,20 @@ Setiap endpoint (kecuali Swagger) wajib membawa JWT dari Profile di header `Auth
 Kedua endpoint sekolah mengembalikan `id`, `namaSekolah`, `jenjang`, dan `alamat`.
 
 Respons anggaran memuat `sekolahId`, `namaSekolah`, `totalAllocated` (total alokasi komponen), dan `remainingAmount` (sisa dana yang belum dialokasikan). Daftar anggaran mengambil daftar sekolah dari SIMBG2 satu kali per request lalu mencocokkan ID-nya, sedangkan detail mengambil satu sekolah. Jika SIMBG2 gagal atau timeout, atau sekolahnya tidak ada lagi di SIMBG2, daftar dan detail tetap dijawab 200 dari data lokal dengan `namaSekolah` `null`. Tambah anggaran memeriksa sekolah di SIMBG2 setelah validasi body dan periode lolos. Sekolah yang tidak ditemukan dijawab 404 dan SIMBG2 yang gagal atau timeout dijawab 503. Pada keduanya anggaran tidak disimpan. `GET /home` tidak memanggil SIMBG2. Jumlah sekolahnya dihitung dari `sekolahId` anggaran di SIMBG5.
+
+Body tambah dan ubah komponen:
+
+```json
+{
+  "bahanBakuId": "BHN0005",
+  "allocatedAmount": 5000000,
+  "maxRate": 2500000,
+  "rateBasis": "TOTAL",
+  "description": "Pengadaan telur ayam per pesanan pembelian"
+}
+```
+
+`bahanBakuId`, `allocatedAmount` (lebih dari 0), `maxRate` (lebih dari 0), dan `rateBasis` (`PER_PORSI`, `PER_HARI`, atau `TOTAL`) wajib diisi. `componentName` tidak diterima dari request. Setelah body lolos validasi serta anggaran dan komponennya ditemukan, SIMBG5 memanggil `GET {SIMBG4_BASE_URL}/api/bahan` dengan JWT pengguna (batas waktu koneksi 2 detik dan baca 3 detik), mencari `bahanBakuId` di daftar tersebut, lalu mengisi `componentName` dengan `nama` bahan baku. Bahan baku yang tidak ada dijawab 404. Bahan baku berstatus selain `AKTIF` dijawab 400 saat tambah, dan saat ubah yang mengganti bahan baku. Ubah yang tetap memakai bahan baku lama boleh walaupun bahan bakunya sudah nonaktif. SIMBG4 yang gagal, menolak request, mengirim respons yang tidak bisa dibaca, atau timeout dijawab 503. Pada semua penolakan itu komponen tidak disimpan atau diubah. Setelah itu baru aturan alokasi diperiksa dengan anggaran terkunci: total alokasi tidak boleh melebihi `totalAnggaran`, alokasi tidak boleh di bawah `usedAmount`, dan `maxRate` tidak boleh di bawah harga satuan item claim yang masih dihitung. Daftar dan detail komponen hanya membaca data SIMBG5, jadi tetap berjalan saat SIMBG4 tidak tersedia.
 
 Ubah status claim: DIAJUKAN oleh ADMIN atau KEPALA_SPPG; DISETUJUI, DITOLAK, dan DIBATALKAN oleh ADMIN atau KOORDINATOR_BGN. Pengaju, penyetuju, dan penolak diisi dari `sub` di JWT. `dapurId` claim baru diisi dari klaim `dapurId` di JWT.
 
@@ -205,6 +219,8 @@ Kasus error yang ditangani:
 | JSON rusak, body kosong, format field salah   | 400    | Menjelaskan bagian request yang salah                    |
 | Data tidak ditemukan                          | 404    | Contoh: Anggaran tidak ditemukan: ANG0099                |
 | Sekolah tidak ada di SIMBG2 (detail sekolah, tambah anggaran) | 404 | Sekolah tidak ditemukan: SKL0099              |
+| Bahan baku tidak ada di SIMBG4 (tambah dan ubah komponen) | 404 | Bahan baku tidak ditemukan: BHN0099                  |
+| Bahan baku nonaktif dipilih untuk komponen    | 400    | Bahan baku nonaktif tidak dapat dipilih: BHN0013         |
 | Endpoint tidak ada                            | 404    | Endpoint tidak ditemukan: /...                           |
 | Method tidak didukung                         | 405    | Metode ... tidak didukung (header `Allow` berisi method yang boleh) |
 | Accept bukan JSON                             | 406    | Accept tidak didukung, gunakan application/json          |
@@ -213,6 +229,7 @@ Kasus error yang ditangani:
 | Gagal mengunci data atau konflik konkurensi   | 409    | Data sedang diubah oleh request lain. silakan coba lagi  |
 | Nomor referensi pembayaran sudah dipakai      | 409    | Contoh: Nomor referensi sudah pernah dicatat: TRF-001    |
 | SIMBG2 gagal, tidak tersedia, atau timeout (sekolah, tambah anggaran) | 503 | Layanan sekolah (SIMBG2) tidak tersedia. silakan coba lagi |
+| SIMBG4 gagal, menolak request, atau timeout (tambah dan ubah komponen) | 503 | Layanan bahan baku (SIMBG4) tidak tersedia. silakan coba lagi |
 | Error tak terduga                             | 500    | Terjadi kesalahan pada server                            |
 
 Respons 401 menyertakan header `WWW-Authenticate` sesuai RFC 6750: `Bearer` saat token tidak ada, dan `Bearer error="invalid_token"` saat token tidak valid atau kedaluwarsa.
@@ -258,14 +275,16 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 - Backlog ANG23 membatasi data sesuai scope dapur pengguna tanpa menentukan status untuk data dapur lain. Saya pakai 404, bukan 403, supaya keberadaan datanya tidak bocor.
 - Soal tidak mengatur token KEPALA_SPPG tanpa `dapurId`. Saya anggap token itu tidak valid (401), supaya Kepala SPPG tidak pernah membaca semua dapur atau membuat claim tanpa dapur.
 - Backlog ANG4 tidak mengatur penurunan `maxRate` di bawah `unitPrice` item claim yang sudah ada. Saya tolak perubahan itu untuk item yang masih dihitung ke `usedAmount`, supaya item yang sudah ada tidak melanggar tarif maksimum.
+- Backlog ANG3 meminta nama komponen berasal dari bahan baku "MBG 1/4", tetapi endpoint internal bahan baku SIMBG1 menurut backlog MBG1-27 dan soal hanya untuk backend SIMBG4, dan soal tidak mencantumkan endpoint bahan baku yang dipanggil SIMBG5. Saya pilih `GET /api/bahan` SIMBG4 dengan meneruskan JWT pengguna, karena endpoint itu publik untuk ADMIN dan KOORDINATOR_BGN (peran yang boleh menambah dan mengubah komponen) dan datanya replika SIMBG1 dengan status AKTIF atau NONAKTIF.
+- Backlog ANG3 menyatakan nama komponen hanya bisa berasal dari bahan baku, sedangkan FE ANG6 menampilkan bahan baku terkait "jika ada". Saya ikut backlog BE: `bahanBakuId` wajib dan `componentName` selalu diisi dari nama bahan baku, bukan dari request.
+- Backlog ANG4 melarang bahan baku nonaktif dipilih untuk komponen baru tanpa mengatur komponen yang bahan bakunya baru dinonaktifkan. Saya tetap mengizinkan ubah komponen yang mempertahankan bahan baku lamanya, supaya alokasi komponen itu masih bisa diubah. Mengganti ke bahan baku nonaktif tetap ditolak.
 - Soal dan backlog ANG2 tidak mengatur detail anggaran yang sekolahnya sudah tidak ada di SIMBG2. Saya pilih detail tetap dijawab 200 dengan `namaSekolah` `null`, bukan 404, karena anggarannya sendiri masih ada di SIMBG5. Daftar anggaran juga begitu.
 
 ## Integration Note
 
 Pekerjaan integrasi yang ditunda. Setiap entri punya komentar `// Integrasi` di lokasi yang disebut.
 
-- `models/BudgetComponent.java`, field `bahanBakuId` (SIMBG1 atau SIMBG4, belum disepakati): `BudgetComponentServiceImpl.create` dan `update` memeriksa bahan baku lewat endpoint internal bahan baku milik service yang disepakati, misalnya `GET /api/internal/bahan-baku` di SIMBG1. Tolak bahan baku yang tidak ada atau nonaktif, dan isi `componentName` dari nama bahan baku (ANG3, ANG4).
 - `models/ClaimItem.java`, field `pesananId` (SIMBG4): `ClaimItemServiceImpl.create` dan `update` memeriksa pesanan lewat `GET /api/internal/pesanan/{id}`. Pesanan harus SELESAI atau DITUTUP, `dapurId`-nya sama dengan `Claim.dapurId`, `amount` tidak melebihi total nilai diterima, dan satu pesanan tidak boleh diklaim dua kali. 404 jika tidak ditemukan, 503 jika SIMBG4 tidak tersedia.
 - `models/Claim.java`, field `dapurId` (SIMBG4, SIMBG3): `dapurId` menjadi filter `GET /api/internal/pesanan?dapurId={dapurId}` saat memilih pesanan untuk klaim pengadaan. Tentukan sumber `dapurId` untuk claim yang dibuat ADMIN, misalnya pilihan dapur dari `GET /api/dapur` di SIMBG3. FE tidak boleh memanggil `/api/internal` SIMBG4, jadi SIMBG5 perlu menyediakan endpoint publik (proxy) untuk daftar dan detail pesanan, misalnya `GET /pesanan` dan `GET /pesanan/{id}`, yang meneruskan ke `GET /api/internal/pesanan` dan `GET /api/internal/pesanan/{id}`. SIMBG4 hanya mengembalikan pesanan SELESAI atau DITUTUP, bisa difilter dengan `dapurId` dan rentang tanggal, dan `nilaiDiterima` adalah `jumlahDiterima × hargaSatuan`. Untuk KEPALA_SPPG, `dapurId` diambil dari token.
 - `models/DendaInsiden.java`, field `laporanInsidenId` (SIMBG2): saat endpoint penetapan denda dibuat, periksa laporan lewat `GET /api/internal/insiden/{id}`. Tolak laporan yang tidak ditemukan (404), kembalikan 503 jika SIMBG2 tidak tersedia, dan isi `sekolahId` dari laporan tersebut.
-- `utils/Seeder.java`, konstanta ID referensi: ganti dengan ID dari seed service pemiliknya. Sekolah dari SIMBG2 (`GET /api/internal/sekolah`), dapur dari SIMBG3 (`GET /api/dapur`, sama dengan `dapurId` akun Kepala SPPG di Profile), bahan baku dari SIMBG1 atau SIMBG4, pesanan SELESAI atau DITUTUP dari SIMBG4 dengan `dapurId` dan nilai diterima yang cocok, dan laporan insiden dari SIMBG2 dengan `sekolahId` yang cocok. Akun `USR0001`, `USR0003`, dan `USR0004` sudah sama dengan seed Profile. `USR9001` sampai `USR9003` (koordinator kedua dan Kepala SPPG untuk `DPR0002` dan `DPR0003`) belum ada di Profile, jadi akunnya perlu ditambahkan di seed Profile lalu ID-nya dipakai di sini.
+- `utils/Seeder.java`, konstanta ID referensi: ganti dengan ID dari seed service pemiliknya. Sekolah dari SIMBG2 (`GET /api/internal/sekolah`), dapur dari SIMBG3 (`GET /api/dapur`, sama dengan `dapurId` akun Kepala SPPG di Profile), pesanan SELESAI atau DITUTUP dari SIMBG4 dengan `dapurId` dan nilai diterima yang cocok, dan laporan insiden dari SIMBG2 dengan `sekolahId` yang cocok. Akun `USR0001`, `USR0003`, dan `USR0004` sudah sama dengan seed Profile. `USR9001` sampai `USR9003` (koordinator kedua dan Kepala SPPG untuk `DPR0002` dan `DPR0003`) belum ada di Profile, jadi akunnya perlu ditambahkan di seed Profile lalu ID-nya dipakai di sini.

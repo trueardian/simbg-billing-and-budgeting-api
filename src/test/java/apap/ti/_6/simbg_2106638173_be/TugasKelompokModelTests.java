@@ -1,5 +1,7 @@
 package apap.ti._6.simbg_2106638173_be;
 
+import apap.ti._6.simbg_2106638173_be.services.BahanBakuApiService;
+import apap.ti._6.simbg_2106638173_be.dto.responses.bahanbaku.BahanBakuResponse;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.hamcrest.Matchers.contains;
@@ -52,6 +54,18 @@ class TugasKelompokModelTests {
 	private MockMvc mvc;
 
 	@MockitoBean
+	private BahanBakuApiService bahanBakuApiService;
+
+	@BeforeEach
+	void stubSimbg4() {
+		when(bahanBakuApiService.findById(anyString(), anyString())).thenReturn(BahanBakuResponse.builder()
+				.id("BHN0005")
+				.nama("Telur Ayam")
+				.status("AKTIF")
+				.build());
+	}
+
+	@MockitoBean
 	private SekolahApiService sekolahApiService;
 
 	@BeforeEach
@@ -73,25 +87,10 @@ class TugasKelompokModelTests {
 				.andExpect(jsonPath("$.data.remainingAmount").value(5_000_000_000L));
 
 		mvc.perform(as(post("/anggaran/ANG0008/komponen"), "ADMIN").content("""
-				{"componentName":"Bahan Makanan","allocatedAmount":3000000000,"maxRate":12000,"rateBasis":"PER_PORSI"}
+				{"bahanBakuId":"BHN0004","allocatedAmount":3000000000,"maxRate":12000,"rateBasis":"PER_PORSI"}
 				"""))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.allocatedAmount").value(3_000_000_000L));
-	}
-
-	@Test
-	void budgetComponentStoresBahanBakuId() throws Exception {
-		mvc.perform(as(post("/anggaran/ANG0004/komponen"), "ADMIN").content("""
-				{"componentName":"Beras","allocatedAmount":1000000,"maxRate":1000000,"rateBasis":"TOTAL","bahanBakuId":"BHN0001"}
-				"""))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.data.bahanBakuId").value("BHN0001"));
-
-		mvc.perform(as(put("/anggaran/ANG0001/komponen/BGC0005"), "ADMIN").content("""
-				{"componentName":"Beras","allocatedAmount":40000000,"maxRate":15000000,"rateBasis":"TOTAL"}
-				"""))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.bahanBakuId").doesNotExist());
 	}
 
 	@Test
@@ -113,7 +112,7 @@ class TugasKelompokModelTests {
 	@Test
 	void claimItemAmountThatOverflowsIsRejected() throws Exception {
 		mvc.perform(as(post("/anggaran/ANG0004/komponen"), "ADMIN").content("""
-				{"componentName":"Komponen tanpa batas tarif","allocatedAmount":1000,"maxRate":9223372036854775807,"rateBasis":"TOTAL"}
+				{"bahanBakuId":"BHN0005","allocatedAmount":1000,"maxRate":9223372036854775807,"rateBasis":"TOTAL"}
 				"""))
 				.andExpect(status().isCreated());
 		mvc.perform(as(post("/claim"), "ADMIN").content("""

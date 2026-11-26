@@ -72,5 +72,6 @@ deploy:
         --env JWT_SECRET='$(escape "$JWT_SECRET")' \
         --env API_KEY='$(escape "$API_KEY")' \
         --env SIMBG2_BASE_URL='$(escape "$SIMBG2_BASE_URL")' \
+        --env SIMBG4_BASE_URL='$(escape "$SIMBG4_BASE_URL")' \
         '$IMAGE'
       EOF

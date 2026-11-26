@@ -11,6 +11,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,8 +62,8 @@ public class BudgetComponentController {
 	}
 
 	@PostMapping
-	public ResponseEntity<BaseResponse<BudgetComponentResponse>> create(@PathVariable String anggaranId, @Valid @RequestBody CreateBudgetComponentRequest request) {
-		BudgetComponent budgetComponent = budgetComponentService.create(anggaranId, request);
+	public ResponseEntity<BaseResponse<BudgetComponentResponse>> create(@PathVariable String anggaranId, @Valid @RequestBody CreateBudgetComponentRequest request, @AuthenticationPrincipal Jwt actor) {
+		BudgetComponent budgetComponent = budgetComponentService.create(anggaranId, request, actor.getTokenValue());
 
 		BaseResponse<BudgetComponentResponse> response = BaseResponse.<BudgetComponentResponse>builder()
 				.status(HttpStatus.CREATED.value())
@@ -74,8 +76,8 @@ public class BudgetComponentController {
 	}
 
 	@PutMapping("/{id}")
-	public ResponseEntity<BaseResponse<BudgetComponentResponse>> update(@PathVariable String anggaranId, @PathVariable String id, @Valid @RequestBody UpdateBudgetComponentRequest request) {
-		BudgetComponent budgetComponent = budgetComponentService.update(anggaranId, id, request);
+	public ResponseEntity<BaseResponse<BudgetComponentResponse>> update(@PathVariable String anggaranId, @PathVariable String id, @Valid @RequestBody UpdateBudgetComponentRequest request, @AuthenticationPrincipal Jwt actor) {
+		BudgetComponent budgetComponent = budgetComponentService.update(anggaranId, id, request, actor.getTokenValue());
 
 		BaseResponse<BudgetComponentResponse> response = BaseResponse.<BudgetComponentResponse>builder()
 				.status(HttpStatus.OK.value())
