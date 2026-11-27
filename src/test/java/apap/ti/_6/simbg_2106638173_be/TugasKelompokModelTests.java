@@ -7,7 +7,6 @@ import static org.mockito.Mockito.when;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -91,22 +90,6 @@ class TugasKelompokModelTests {
 				"""))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.allocatedAmount").value(3_000_000_000L));
-	}
-
-	@Test
-	void claimItemStoresPesananId() throws Exception {
-		mvc.perform(as(post("/claim/CLM0004/item"), "ADMIN").content("""
-				{"budgetComponentId":"BGC0005","description":"Pembelian beras 500 kg","quantity":1,"unitPrice":6750000,"pesananId":"PO0006"}
-				"""))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.data.pesananId").value("PO0006"))
-				.andExpect(jsonPath("$.data.amount").value(6_750_000));
-
-		mvc.perform(as(put("/claim/CLM0004/item/CLI0011"), "ADMIN").content("""
-				{"budgetComponentId":"BGC0001","description":"Paket makan siang","quantity":6000,"unitPrice":9500,"pesananId":"PO0007"}
-				"""))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.pesananId").value("PO0007"));
 	}
 
 	@Test

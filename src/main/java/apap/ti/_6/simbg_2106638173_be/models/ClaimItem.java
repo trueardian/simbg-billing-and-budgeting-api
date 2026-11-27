@@ -7,18 +7,27 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "claim_item", check = @CheckConstraint(name = "claim_item_amount_valid", constraint = "amount = quantity * unit_price"))
+@Table(name = "claim_item", check = {
+		@CheckConstraint(name = "claim_item_amount_valid", constraint = "amount = quantity * unit_price"),
+		@CheckConstraint(name = "claim_item_active_pesanan_valid", constraint = "active_pesanan_id IS NULL OR active_pesanan_id = pesanan_id")
+})
 public class ClaimItem {
 
 	@Id
@@ -36,11 +45,10 @@ public class ClaimItem {
 	@Column(nullable = false)
 	private Long amount;
 
-	// Integrasi SIMBG4: ClaimItemServiceImpl.create dan update harus memeriksa pesananId lewat GET /api/internal/pesanan/{id}.
-	// Pesanan harus berstatus SELESAI atau DITUTUP, dapurId-nya sama dengan Claim.dapurId, amount tidak melebihi total nilai
-	// diterima, dan satu pesanan tidak boleh diklaim dua kali. Kembalikan 404 jika pesanan tidak ditemukan dan 503 jika SIMBG4
-	// tidak tersedia.
 	private String pesananId;
+
+	@Column(unique = true)
+	private String activePesananId;
 
 	@ManyToOne
 	@JoinColumn(name = "claim_id", nullable = false)
@@ -49,6 +57,13 @@ public class ClaimItem {
 	@ManyToOne
 	@JoinColumn(name = "budget_component_id", nullable = false)
 	private BudgetComponent budgetComponent;
+
+	@OneToMany(mappedBy = "claimItem")
+	@OrderBy("id ASC")
+	@Builder.Default
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	private List<BuktiPengeluaran> buktiPengeluaran = new ArrayList<>();
 
 	public ClaimItemResponse toResponse() {
 		return ClaimItemResponse.builder()
@@ -63,6 +78,9 @@ public class ClaimItem {
 				.componentName(budgetComponent.getComponentName())
 				.rateBasis(budgetComponent.getRateBasis())
 				.maxRate(budgetComponent.getMaxRate())
+				.buktiPengeluaran(buktiPengeluaran.stream()
+						.map(BuktiPengeluaran::toResponse)
+						.toList())
 				.build();
 	}
 

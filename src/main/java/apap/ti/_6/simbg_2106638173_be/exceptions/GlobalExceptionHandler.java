@@ -18,6 +18,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
@@ -91,9 +92,14 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
 	public ResponseEntity<BaseResponse<Void>> handleHttpMediaTypeNotSupportedException(HttpMediaTypeNotSupportedException exception) {
+		String supportedMediaType = MediaType.APPLICATION_JSON_VALUE;
+		if (exception.getSupportedMediaTypes().contains(MediaType.MULTIPART_FORM_DATA)) {
+			supportedMediaType = MediaType.MULTIPART_FORM_DATA_VALUE;
+		}
+
 		BaseResponse<Void> response = BaseResponse.<Void>builder()
 				.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE.value())
-				.message("Content-Type tidak didukung, gunakan application/json")
+				.message("Content-Type tidak didukung, gunakan " + supportedMediaType)
 				.timestamp(OffsetDateTime.now())
 				.data(null)
 				.build();
@@ -111,6 +117,18 @@ public class GlobalExceptionHandler {
 				.build();
 
 		return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).contentType(MediaType.APPLICATION_JSON).body(response);
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<BaseResponse<Void>> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException exception) {
+		BaseResponse<Void> response = BaseResponse.<Void>builder()
+				.status(HttpStatus.BAD_REQUEST.value())
+				.message("Ukuran file bukti pengeluaran maksimal 5 MB")
+				.timestamp(OffsetDateTime.now())
+				.data(null)
+				.build();
+
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)

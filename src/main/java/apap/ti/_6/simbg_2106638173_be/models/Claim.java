@@ -61,11 +61,6 @@ public class Claim extends BaseEntity {
 	@Column(nullable = false, check = @CheckConstraint(name = "claim_rejection_count_valid", constraint = "rejection_count BETWEEN 0 AND " + MAX_REJECTIONS))
 	private Integer rejectionCount;
 
-	// Integrasi SIMBG4: dapurId menjadi filter GET /api/internal/pesanan?dapurId={dapurId} saat memilih pesanan untuk klaim
-	// pengadaan. Claim yang dibuat ADMIN tidak punya dapurId karena token ADMIN tidak membawanya. Tentukan sumbernya saat
-	// integrasi, misalnya pilihan dapur dari GET /api/dapur di SIMBG3. FE tidak boleh memanggil /api/internal SIMBG4, jadi
-	// SIMBG5 perlu menyediakan endpoint publik daftar dan detail pesanan yang meneruskan GET /api/internal/pesanan dan
-	// GET /api/internal/pesanan/{id}.
 	private String dapurId;
 
 	@ManyToOne
@@ -81,6 +76,10 @@ public class Claim extends BaseEntity {
 
 	public boolean isFinallyRejected() {
 		return status.equals("DITOLAK") && rejectionCount >= MAX_REJECTIONS;
+	}
+
+	public boolean isCounted() {
+		return !status.equals("DIBATALKAN") && !isFinallyRejected();
 	}
 
 	public boolean isVisibleTo(String dapurScope) {

@@ -73,8 +73,7 @@ public class BudgetComponent extends BaseEntity {
 
 	private Stream<ClaimItem> usedClaimItems() {
 		return claimItems.stream()
-				.filter(claimItem -> !claimItem.getClaim().getStatus().equals("DIBATALKAN"))
-				.filter(claimItem -> !claimItem.getClaim().isFinallyRejected());
+				.filter(claimItem -> claimItem.getClaim().isCounted());
 	}
 
 	public BudgetComponentResponse toResponse() {

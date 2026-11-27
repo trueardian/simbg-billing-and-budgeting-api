@@ -1,5 +1,7 @@
 package apap.ti._6.simbg_2106638173_be.dto.responses.claimitem;
 
+import apap.ti._6.simbg_2106638173_be.dto.responses.buktipengeluaran.BuktiPengeluaranResponse;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,5 +34,7 @@ public class ClaimItemResponse {
 	private String rateBasis;
 
 	private Long maxRate;
+
+	private List<BuktiPengeluaranResponse> buktiPengeluaran;
 
 }

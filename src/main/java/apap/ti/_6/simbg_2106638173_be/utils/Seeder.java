@@ -2,20 +2,29 @@ package apap.ti._6.simbg_2106638173_be.utils;
 
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
+import apap.ti._6.simbg_2106638173_be.models.BuktiPengeluaran;
+import apap.ti._6.simbg_2106638173_be.models.BuktiPengeluaranIsi;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.models.ClaimItem;
 import apap.ti._6.simbg_2106638173_be.models.DendaInsiden;
+import apap.ti._6.simbg_2106638173_be.models.IdCounter;
 import apap.ti._6.simbg_2106638173_be.models.InvoicePayment;
 import apap.ti._6.simbg_2106638173_be.models.PaymentInvoice;
 import apap.ti._6.simbg_2106638173_be.repositories.AnggaranRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.BudgetComponentRepository;
+import apap.ti._6.simbg_2106638173_be.repositories.BuktiPengeluaranIsiRepository;
+import apap.ti._6.simbg_2106638173_be.repositories.BuktiPengeluaranRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimItemRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.DendaInsidenRepository;
+import apap.ti._6.simbg_2106638173_be.repositories.IdCounterRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.InvoicePaymentRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.PaymentInvoiceRepository;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +37,7 @@ public class Seeder implements CommandLineRunner {
 	// - DAPUR_*: dapur di SIMBG3 (GET /api/dapur), sama dengan dapurId akun Kepala SPPG di Profile.
 	// - BAHAN_BAKU_*: bahan baku AKTIF di SIMBG4 (GET /api/bahan, replika SIMBG1), dan nama komponen sama dengan nama bahan bakunya.
 	// - PESANAN_*: pesanan SELESAI atau DITUTUP di SIMBG4 (GET /api/internal/pesanan/{id}) dengan dapurId yang sama dan total
-	//   nilai diterima sama dengan amount ClaimItem yang memakainya.
+	//   nilai diterima minimal sebesar amount ClaimItem yang memakainya.
 	// - LAPORAN_INSIDEN_*: laporan insiden di SIMBG2 (GET /api/internal/insiden/{id}) berstatus DITINJAU atau SELESAI dengan
 	//   sekolahId yang sama. SIMBG2 belum punya seed laporan insiden.
 	// - AKUN_*: ADMIN, KOORDINATOR_1, dan KEPALA_SPPG_1 sudah sama dengan akun seed Profile (admin, dummy_koordinator_bgn, dan
@@ -82,7 +91,13 @@ public class Seeder implements CommandLineRunner {
 
 	private final DendaInsidenRepository dendaInsidenRepository;
 
-	public Seeder(AnggaranRepository anggaranRepository, BudgetComponentRepository budgetComponentRepository, ClaimRepository claimRepository, ClaimItemRepository claimItemRepository, PaymentInvoiceRepository paymentInvoiceRepository, InvoicePaymentRepository invoicePaymentRepository, DendaInsidenRepository dendaInsidenRepository) {
+	private final BuktiPengeluaranRepository buktiPengeluaranRepository;
+
+	private final BuktiPengeluaranIsiRepository buktiPengeluaranIsiRepository;
+
+	private final IdCounterRepository idCounterRepository;
+
+	public Seeder(AnggaranRepository anggaranRepository, BudgetComponentRepository budgetComponentRepository, ClaimRepository claimRepository, ClaimItemRepository claimItemRepository, PaymentInvoiceRepository paymentInvoiceRepository, InvoicePaymentRepository invoicePaymentRepository, DendaInsidenRepository dendaInsidenRepository, BuktiPengeluaranRepository buktiPengeluaranRepository, BuktiPengeluaranIsiRepository buktiPengeluaranIsiRepository, IdCounterRepository idCounterRepository) {
 		this.anggaranRepository = anggaranRepository;
 		this.budgetComponentRepository = budgetComponentRepository;
 		this.claimRepository = claimRepository;
@@ -90,6 +105,9 @@ public class Seeder implements CommandLineRunner {
 		this.paymentInvoiceRepository = paymentInvoiceRepository;
 		this.invoicePaymentRepository = invoicePaymentRepository;
 		this.dendaInsidenRepository = dendaInsidenRepository;
+		this.buktiPengeluaranRepository = buktiPengeluaranRepository;
+		this.buktiPengeluaranIsiRepository = buktiPengeluaranIsiRepository;
+		this.idCounterRepository = idCounterRepository;
 	}
 
 	@Override
@@ -146,7 +164,7 @@ public class Seeder implements CommandLineRunner {
 			seedClaimItem("CLI0001", clm1, bgc1, "Lauk ayam fillet 500 siswa, 12 hari sekolah", 6_000, 9_500L, null);
 			seedClaimItem("CLI0002", clm1, bgc2, "Pisang ambon 500 siswa, 12 hari sekolah", 6_000, 3_500L, null);
 			seedClaimItem("CLI0003", clm1, bgc4, "Pembelian ikan kembung 500 kg", 1, 12_500_000L, null);
-			seedClaimItem("CLI0004", clm1, bgc5, "Pembelian beras 1.000 kg", 1, 13_500_000L, PESANAN_1);
+			ClaimItem cli4 = seedClaimItem("CLI0004", clm1, bgc5, "Pembelian beras 1.000 kg", 1, 13_500_000L, PESANAN_1);
 
 			Claim clm2 = claimRepository.save(Claim.builder()
 					.id("CLM0002")
@@ -165,7 +183,7 @@ public class Seeder implements CommandLineRunner {
 			seedClaimItem("CLI0005", clm2, bgc1, "Lauk ayam fillet 500 siswa, 20 hari sekolah", 10_000, 9_500L, null);
 			seedClaimItem("CLI0006", clm2, bgc2, "Pisang ambon 500 siswa, 20 hari sekolah", 10_000, 3_500L, null);
 			seedClaimItem("CLI0007", clm2, bgc3, "Bayam hijau 20 hari", 20, 950_000L, null);
-			seedClaimItem("CLI0008", clm2, bgc5, "Pembelian beras 1.000 kg", 1, 13_800_000L, PESANAN_2);
+			ClaimItem cli8 = seedClaimItem("CLI0008", clm2, bgc5, "Pembelian beras 1.000 kg", 1, 13_800_000L, PESANAN_2);
 
 			Claim clm3 = claimRepository.save(Claim.builder()
 					.id("CLM0003")
@@ -245,7 +263,7 @@ public class Seeder implements CommandLineRunner {
 			seedClaimItem("CLI0016", clm7, bgc6, "Lauk ayam fillet 400 siswa, 20 hari sekolah", 8_000, 9_000L, null);
 			seedClaimItem("CLI0017", clm7, bgc7, "Tahu putih, 20 hari", 20, 350_000L, null);
 			seedClaimItem("CLI0018", clm7, bgc8, "Tempe kedelai, 20 hari", 20, 1_200_000L, null);
-			seedClaimItem("CLI0019", clm7, bgc9, "Pembelian telur ayam 150 kg", 1, 4_200_000L, PESANAN_3);
+			ClaimItem cli19 = seedClaimItem("CLI0019", clm7, bgc9, "Pembelian telur ayam 150 kg", 1, 4_200_000L, PESANAN_3);
 
 			Claim clm8 = claimRepository.save(Claim.builder()
 					.id("CLM0008")
@@ -293,7 +311,7 @@ public class Seeder implements CommandLineRunner {
 					.dapurId(DAPUR_2)
 					.anggaran(ang2)
 					.build());
-			seedClaimItem("CLI0024", clm10, bgc9, "Pembelian telur ayam 120 kg", 1, 3_600_000L, PESANAN_4);
+			ClaimItem cli24 = seedClaimItem("CLI0024", clm10, bgc9, "Pembelian telur ayam 120 kg", 1, 3_600_000L, PESANAN_4);
 			seedClaimItem("CLI0025", clm10, bgc7, "Tahu putih, 10 hari", 10, 350_000L, null);
 
 			Claim clm11 = claimRepository.save(Claim.builder()
@@ -378,7 +396,7 @@ public class Seeder implements CommandLineRunner {
 					.anggaran(ang7)
 					.build());
 			seedClaimItem("CLI0035", clm16, bgc17, "Lauk ayam fillet 1.200 siswa, 20 hari sekolah", 24_000, 11_500L, null);
-			seedClaimItem("CLI0036", clm16, bgc18, "Pembelian beras 4.000 kg", 1, 54_000_000L, PESANAN_5);
+			ClaimItem cli36 = seedClaimItem("CLI0036", clm16, bgc18, "Pembelian beras 4.000 kg", 1, 54_000_000L, PESANAN_5);
 			seedClaimItem("CLI0037", clm16, bgc19, "Bayam hijau 20 hari", 20, 1_400_000L, null);
 
 			Claim clm17 = claimRepository.save(Claim.builder()
@@ -394,6 +412,13 @@ public class Seeder implements CommandLineRunner {
 					.build());
 			seedClaimItem("CLI0038", clm17, bgc17, "Lauk ayam fillet 1.200 siswa, 21 hari sekolah", 25_200, 11_500L, null);
 			seedClaimItem("CLI0039", clm17, bgc19, "Bayam hijau 21 hari", 21, 1_400_000L, null);
+
+			seedBuktiPengeluaran("BPE0001", cli4, "faktur-PO0001-beras.pdf", AKUN_KEPALA_SPPG_1, LocalDateTime.of(2026, 8, 1, 8, 50));
+			seedBuktiPengeluaran("BPE0002", cli4, "bukti-transfer-PO0001.pdf", AKUN_KEPALA_SPPG_1, LocalDateTime.of(2026, 8, 1, 8, 55));
+			seedBuktiPengeluaran("BPE0003", cli8, "faktur-PO0002-beras.pdf", AKUN_KEPALA_SPPG_1, LocalDateTime.of(2026, 9, 3, 8, 20));
+			seedBuktiPengeluaran("BPE0004", cli19, "faktur-PO0003-telur.pdf", AKUN_KEPALA_SPPG_2, LocalDateTime.of(2026, 9, 2, 8, 45));
+			seedBuktiPengeluaran("BPE0005", cli24, "faktur-PO0004-telur.pdf", AKUN_KEPALA_SPPG_2, LocalDateTime.of(2026, 11, 12, 13, 50));
+			seedBuktiPengeluaran("BPE0006", cli36, "faktur-PO0005-beras.pdf", AKUN_KEPALA_SPPG_1, LocalDateTime.of(2026, 9, 1, 7, 30));
 
 			PaymentInvoice inv1 = seedPaymentInvoice("INV-MBG-2026-0001", clm1, LocalDate.of(2026, 8, 7), LocalDate.of(2026, 9, 6));
 			seedInvoicePayment("PAY0001", inv1, 50_000_000L, LocalDate.of(2026, 8, 20), "TRF-BNI-20260820-001", AKUN_KOORDINATOR_1);
@@ -412,6 +437,16 @@ public class Seeder implements CommandLineRunner {
 			seedPaymentInvoice("INV-MBG-2026-0005", clm2, LocalDate.of(2026, 9, 10), LocalDate.of(2026, 10, 10));
 
 			seedPaymentInvoice("INV-MBG-2026-0006", clm13, LocalDate.of(2026, 10, 12), LocalDate.of(2026, 12, 11));
+		}
+
+		if (!idCounterRepository.existsById("BPE")) {
+			long lastNumber = buktiPengeluaranRepository.findLastId()
+					.map(id -> Long.parseLong(id.substring("BPE".length())))
+					.orElse(0L);
+			idCounterRepository.save(IdCounter.builder()
+					.prefix("BPE")
+					.lastNumber(lastNumber)
+					.build());
 		}
 
 		if (dendaInsidenRepository.count() == 0) {
@@ -447,7 +482,7 @@ public class Seeder implements CommandLineRunner {
 				.build());
 	}
 
-	private void seedClaimItem(String id, Claim claim, BudgetComponent budgetComponent, String description, int quantity, long unitPrice, String pesananId) {
+	private ClaimItem seedClaimItem(String id, Claim claim, BudgetComponent budgetComponent, String description, int quantity, long unitPrice, String pesananId) {
 		ClaimItem claimItem = claimItemRepository.save(ClaimItem.builder()
 				.id(id)
 				.description(description)
@@ -455,12 +490,58 @@ public class Seeder implements CommandLineRunner {
 				.unitPrice(unitPrice)
 				.amount(quantity * unitPrice)
 				.pesananId(pesananId)
+				.activePesananId(claim.isCounted() ? pesananId : null)
 				.claim(claim)
 				.budgetComponent(budgetComponent)
 				.build());
 
 		claim.getClaimItems().add(claimItem);
 		claim.setTotalClaim(claim.getTotalClaim() + claimItem.getAmount());
+		return claimItem;
+	}
+
+	private void seedBuktiPengeluaran(String id, ClaimItem claimItem, String namaFile, String uploadedBy, LocalDateTime createdAt) {
+		BuktiPengeluaran buktiPengeluaran = buktiPengeluaranRepository.save(BuktiPengeluaran.builder()
+				.id(id)
+				.claimItem(claimItem)
+				.namaFile(namaFile)
+				.fileUrl("/claim/" + claimItem.getClaim().getId() + "/item/" + claimItem.getId() + "/bukti/" + id + "/file")
+				.tipeFile("application/pdf")
+				.uploadedBy(uploadedBy)
+				.createdAt(createdAt)
+				.build());
+
+		buktiPengeluaranIsiRepository.save(BuktiPengeluaranIsi.builder()
+				.buktiPengeluaran(buktiPengeluaran)
+				.isi(pdfWithText("Bukti pengeluaran " + claimItem.getId() + " pesanan " + claimItem.getPesananId()))
+				.build());
+		claimItem.getBuktiPengeluaran().add(buktiPengeluaran);
+	}
+
+	private byte[] pdfWithText(String text) {
+		String content = "BT /F1 16 Tf 72 720 Td (" + text + ") Tj ET";
+		List<String> objects = List.of(
+				"<< /Type /Catalog /Pages 2 0 R >>",
+				"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+				"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+				"<< /Length " + content.length() + " >>\nstream\n" + content + "\nendstream",
+				"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+
+		StringBuilder pdf = new StringBuilder("%PDF-1.4\n");
+		List<Integer> offsets = new ArrayList<>();
+		for (int index = 0; index < objects.size(); index++) {
+			offsets.add(pdf.length());
+			pdf.append(index + 1).append(" 0 obj\n").append(objects.get(index)).append("\nendobj\n");
+		}
+
+		int xrefOffset = pdf.length();
+		pdf.append("xref\n0 ").append(objects.size() + 1).append("\n0000000000 65535 f \n");
+		for (int offset : offsets) {
+			pdf.append(String.format("%010d 00000 n \n", offset));
+		}
+		pdf.append("trailer\n<< /Size ").append(objects.size() + 1).append(" /Root 1 0 R >>\nstartxref\n").append(xrefOffset).append("\n%%EOF\n");
+
+		return pdf.toString().getBytes(StandardCharsets.US_ASCII);
 	}
 
 	private PaymentInvoice seedPaymentInvoice(String invoiceNumber, Claim claim, LocalDate invoiceDate, LocalDate dueDate) {

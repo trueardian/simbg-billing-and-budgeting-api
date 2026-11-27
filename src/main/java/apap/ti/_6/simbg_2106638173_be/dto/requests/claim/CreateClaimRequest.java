@@ -24,6 +24,9 @@ public class CreateClaimRequest {
 	@Size(max = 255, message = "Deskripsi maksimal 255 karakter")
 	private String description;
 
+	@Size(max = 255, message = "Dapur maksimal 255 karakter")
+	private String dapurId;
+
 	@NotEmpty(message = "Claim harus memiliki minimal satu claim item sebelum diajukan")
 	private List<@NotNull(message = "Claim item wajib diisi") @Valid CreateClaimItemRequest> claimItems;
 

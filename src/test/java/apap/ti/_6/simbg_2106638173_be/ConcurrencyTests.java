@@ -11,12 +11,21 @@ import apap.ti._6.simbg_2106638173_be.dto.requests.claim.CreateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claim.UpdateClaimStatusRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.claimitem.CreateClaimItemRequest;
+import apap.ti._6.simbg_2106638173_be.dto.requests.claimitem.UpdateClaimItemRequest;
+import apap.ti._6.simbg_2106638173_be.dto.responses.pesanan.PesananResponse;
+import apap.ti._6.simbg_2106638173_be.exceptions.buktipengeluaran.BuktiPengeluaranNotEditableException;
+import apap.ti._6.simbg_2106638173_be.repositories.ClaimItemRepository;
+import apap.ti._6.simbg_2106638173_be.services.BuktiPengeluaranService;
+import apap.ti._6.simbg_2106638173_be.services.PesananApiService;
+import java.nio.charset.StandardCharsets;
+import org.springframework.mock.web.MockMultipartFile;
 import apap.ti._6.simbg_2106638173_be.dto.requests.dendainsiden.CreateDendaInsidenRequest;
 import apap.ti._6.simbg_2106638173_be.dto.requests.invoicepayment.CreateInvoicePaymentRequest;
 import apap.ti._6.simbg_2106638173_be.dto.responses.laporaninsiden.LaporanInsidenResponse;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ClaimNotEditableException;
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.InvalidClaimStatusTransitionException;
 import apap.ti._6.simbg_2106638173_be.exceptions.invoicepayment.PaymentExceedsRemainingAmountException;
+import apap.ti._6.simbg_2106638173_be.models.BuktiPengeluaran;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.repositories.DendaInsidenRepository;
 import apap.ti._6.simbg_2106638173_be.services.AnggaranService;
@@ -68,6 +77,9 @@ class ConcurrencyTests {
 	@MockitoBean
 	private LaporanInsidenApiService laporanInsidenApiService;
 
+	@MockitoBean
+	private PesananApiService pesananApiService;
+
 	@BeforeEach
 	void stubSimbg2() {
 		when(sekolahApiService.findById(anyString())).thenReturn(SekolahResponse.builder()
@@ -98,6 +110,12 @@ class ConcurrencyTests {
 
 	@Autowired
 	private DendaInsidenRepository dendaInsidenRepository;
+
+	@Autowired
+	private BuktiPengeluaranService buktiPengeluaranService;
+
+	@Autowired
+	private ClaimItemRepository claimItemRepository;
 
 	@AfterEach
 	void shutDownExecutor() {
@@ -213,6 +231,59 @@ class ConcurrencyTests {
 		assertEquals("USR0001", dendaInsidenRepository.findByLaporanInsidenId("INS0002").orElseThrow().getDitetapkanOleh());
 	}
 
+	@Test
+	void aPesananIsClaimedOnceEvenWhenClaimsOnDifferentAnggaranArriveTogether() throws Exception {
+		when(pesananApiService.findById("PO0006")).thenReturn(PesananResponse.builder()
+				.id("PO0006")
+				.dapurId("DPR0001")
+				.status("SELESAI")
+				.totalNilaiDiterima(7_000_000L)
+				.build());
+		String otherClaimId = transactionTemplate.execute(transaction ->
+				claimService.create(claim("ANG0007", "BGC0017"), "USR0001", "DPR0001").getId());
+
+		Throwable failure = failureOfSecond(
+				() -> claimItemService.create("CLM0004", pesananItem("BGC0005"), null),
+				() -> claimItemService.update(otherClaimId, "CLI0040", pesananUpdate("BGC0018"), null));
+
+		assertInstanceOf(DataIntegrityViolationException.class, failure);
+		transactionTemplate.executeWithoutResult(transaction ->
+				assertEquals("CLI0041", claimItemRepository.findByActivePesananId("PO0006").orElseThrow().getId()));
+	}
+
+	@Test
+	void aProofCannotBeUploadedAfterAConcurrentApproval() throws Exception {
+		MockMultipartFile file = new MockMultipartFile("file", "nota.pdf", "application/pdf", "%PDF-1.4".getBytes(StandardCharsets.US_ASCII));
+
+		Throwable failure = failureOfSecond(
+				() -> claimService.updateStatus("CLM0004", status("DISETUJUI"), "USR0003", null),
+				() -> buktiPengeluaranService.create("CLM0004", "CLI0011", file, "USR0004", null));
+
+		assertInstanceOf(BuktiPengeluaranNotEditableException.class, failure);
+		transactionTemplate.executeWithoutResult(transaction ->
+				assertEquals(0, buktiPengeluaranService.findAll("CLM0004", "CLI0011", null).size()));
+	}
+
+	@Test
+	void concurrentProofsOnDifferentClaimsGetDifferentIds() throws Exception {
+		MockMultipartFile file = new MockMultipartFile("file", "nota.pdf", "application/pdf", "%PDF-1.4".getBytes(StandardCharsets.US_ASCII));
+		CountDownLatch firstSaved = new CountDownLatch(1);
+		CountDownLatch releaseFirst = new CountDownLatch(1);
+		Future<?> first = hold(() -> buktiPengeluaranService.create("CLM0004", "CLI0011", file, "USR0004", null), firstSaved, releaseFirst);
+		firstSaved.await();
+		Future<?> second = executor.submit(() -> buktiPengeluaranService.create("CLM0017", "CLI0038", file, "USR0001", null));
+
+		assertBlocked(second);
+		releaseFirst.countDown();
+		first.get();
+		second.get();
+
+		transactionTemplate.executeWithoutResult(transaction -> {
+			assertEquals(List.of("BPE0007"), buktiPengeluaranService.findAll("CLM0004", "CLI0011", null).stream().map(BuktiPengeluaran::getId).toList());
+			assertEquals(List.of("BPE0008"), buktiPengeluaranService.findAll("CLM0017", "CLI0038", null).stream().map(BuktiPengeluaran::getId).toList());
+		});
+	}
+
 	private Throwable failureOfSecond(Runnable firstAction, Runnable secondAction) throws Exception {
 		CountDownLatch firstSaved = new CountDownLatch(1);
 		CountDownLatch releaseFirst = new CountDownLatch(1);
@@ -266,6 +337,26 @@ class ConcurrencyTests {
 		request.setDescription("Pisang ambon tambahan");
 		request.setQuantity(1);
 		request.setUnitPrice(3_500L);
+		return request;
+	}
+
+	private static CreateClaimItemRequest pesananItem(String componentId) {
+		CreateClaimItemRequest request = new CreateClaimItemRequest();
+		request.setBudgetComponentId(componentId);
+		request.setDescription("Pembelian beras");
+		request.setQuantity(1);
+		request.setUnitPrice(3_000_000L);
+		request.setPesananId("PO0006");
+		return request;
+	}
+
+	private static UpdateClaimItemRequest pesananUpdate(String componentId) {
+		UpdateClaimItemRequest request = new UpdateClaimItemRequest();
+		request.setBudgetComponentId(componentId);
+		request.setDescription("Pembelian beras");
+		request.setQuantity(1);
+		request.setUnitPrice(3_000_000L);
+		request.setPesananId("PO0006");
 		return request;
 	}
 

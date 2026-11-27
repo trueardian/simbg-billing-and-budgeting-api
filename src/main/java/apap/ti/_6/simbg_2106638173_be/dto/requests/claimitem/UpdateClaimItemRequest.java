@@ -2,6 +2,7 @@ package apap.ti._6.simbg_2106638173_be.dto.requests.claimitem;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -27,6 +28,7 @@ public class UpdateClaimItemRequest {
 	private Long unitPrice;
 
 	@Size(max = 255, message = "Pesanan maksimal 255 karakter")
+	@Pattern(regexp = "\\S+", message = "Pesanan tidak boleh kosong atau berisi spasi")
 	private String pesananId;
 
 }

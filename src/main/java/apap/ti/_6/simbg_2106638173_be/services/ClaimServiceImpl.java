@@ -13,6 +13,7 @@ import apap.ti._6.simbg_2106638173_be.exceptions.claim.RejectedReasonRequiredExc
 import apap.ti._6.simbg_2106638173_be.exceptions.claim.ResubmissionLimitReachedException;
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
+import apap.ti._6.simbg_2106638173_be.models.ClaimItem;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.utils.IdGenerator;
 import jakarta.persistence.EntityManager;
@@ -155,6 +156,12 @@ public class ClaimServiceImpl implements ClaimService {
 		}
 
 		claim.setStatus(newStatus);
+
+		if (!claim.isCounted()) {
+			for (ClaimItem claimItem : claim.getClaimItems()) {
+				claimItem.setActivePesananId(null);
+			}
+		}
 
 		return claimRepository.save(claim);
 	}
