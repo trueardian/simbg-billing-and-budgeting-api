@@ -40,6 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=" + SekolahTests.JWT_SECRET,
 		"API_KEY=test-only-api-key"

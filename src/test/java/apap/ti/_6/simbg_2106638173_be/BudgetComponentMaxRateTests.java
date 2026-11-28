@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -31,6 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.annotation.DirtiesContext;
 
+@Import(LegacyFixture.class)
 @SpringBootTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:simbg-max-rate;MODE=PostgreSQL;LOCK_TIMEOUT=10000",
 		"spring.datasource.driver-class-name=org.h2.Driver",
@@ -38,6 +40,7 @@ import org.springframework.test.annotation.DirtiesContext;
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=test-only-simbg5-signing-secret-32-bytes"
 })

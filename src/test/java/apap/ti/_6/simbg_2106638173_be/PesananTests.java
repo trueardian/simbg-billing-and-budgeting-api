@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,6 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+@Import(LegacyFixture.class)
 @SpringBootTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:simbg-pesanan;MODE=PostgreSQL",
 		"spring.datasource.driver-class-name=org.h2.Driver",
@@ -48,6 +50,7 @@ import org.springframework.transaction.annotation.Transactional;
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=" + PesananTests.JWT_SECRET,
 		"API_KEY=test-only-api-key"

@@ -1,4 +1,4 @@
-package apap.ti._6.simbg_2106638173_be.utils;
+package apap.ti._6.simbg_2106638173_be;
 
 import apap.ti._6.simbg_2106638173_be.models.Anggaran;
 import apap.ti._6.simbg_2106638173_be.models.BudgetComponent;
@@ -7,7 +7,6 @@ import apap.ti._6.simbg_2106638173_be.models.BuktiPengeluaranIsi;
 import apap.ti._6.simbg_2106638173_be.models.Claim;
 import apap.ti._6.simbg_2106638173_be.models.ClaimItem;
 import apap.ti._6.simbg_2106638173_be.models.DendaInsiden;
-import apap.ti._6.simbg_2106638173_be.models.IdCounter;
 import apap.ti._6.simbg_2106638173_be.models.InvoicePayment;
 import apap.ti._6.simbg_2106638173_be.models.PaymentInvoice;
 import apap.ti._6.simbg_2106638173_be.repositories.AnggaranRepository;
@@ -17,7 +16,6 @@ import apap.ti._6.simbg_2106638173_be.repositories.BuktiPengeluaranRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimItemRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.DendaInsidenRepository;
-import apap.ti._6.simbg_2106638173_be.repositories.IdCounterRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.InvoicePaymentRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.PaymentInvoiceRepository;
 import java.nio.charset.StandardCharsets;
@@ -26,23 +24,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.stereotype.Component;
+import org.springframework.core.annotation.Order;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component
-public class Seeder implements CommandLineRunner {
+@Order(0)
+public class LegacyFixture implements CommandLineRunner {
 
-	// Integrasi: ID di bawah ini milik service lain dan harus sama dengan seed service pemiliknya:
-	// - SEKOLAH_*: sekolah di SIMBG2 (GET /api/internal/sekolah).
-	// - DAPUR_*: dapur di SIMBG3 (GET /api/dapur), sama dengan dapurId akun Kepala SPPG di Profile.
-	// - BAHAN_BAKU_*: bahan baku AKTIF di SIMBG4 (GET /api/bahan, replika SIMBG1), dan nama komponen sama dengan nama bahan bakunya.
-	// - PESANAN_*: pesanan SELESAI atau DITUTUP di SIMBG4 (GET /api/internal/pesanan/{id}) dengan dapurId yang sama dan total
-	//   nilai diterima minimal sebesar amount ClaimItem yang memakainya.
-	// - LAPORAN_INSIDEN_*: laporan insiden di SIMBG2 (GET /api/internal/insiden/{id}) berstatus DITINJAU atau SELESAI dengan
-	//   sekolahId yang sama. SIMBG2 belum punya seed laporan insiden.
-	// - AKUN_*: ADMIN, KOORDINATOR_1, dan KEPALA_SPPG_1 sudah sama dengan akun seed Profile (admin, dummy_koordinator_bgn, dan
-	//   dummy_kepala_sppg). AKUN_KOORDINATOR_2, AKUN_KEPALA_SPPG_2, dan AKUN_KEPALA_SPPG_3 belum ada di seed Profile, jadi
-	//   tambahkan akunnya di Profile (KEPALA_SPPG dengan dapurId DPR0002 dan DPR0003) lalu pakai ID-nya di sini.
 	private static final String SEKOLAH_1 = "SKL0001";
 	private static final String SEKOLAH_2 = "SKL0002";
 	private static final String SEKOLAH_3 = "SKL0003";
@@ -95,9 +82,7 @@ public class Seeder implements CommandLineRunner {
 
 	private final BuktiPengeluaranIsiRepository buktiPengeluaranIsiRepository;
 
-	private final IdCounterRepository idCounterRepository;
-
-	public Seeder(AnggaranRepository anggaranRepository, BudgetComponentRepository budgetComponentRepository, ClaimRepository claimRepository, ClaimItemRepository claimItemRepository, PaymentInvoiceRepository paymentInvoiceRepository, InvoicePaymentRepository invoicePaymentRepository, DendaInsidenRepository dendaInsidenRepository, BuktiPengeluaranRepository buktiPengeluaranRepository, BuktiPengeluaranIsiRepository buktiPengeluaranIsiRepository, IdCounterRepository idCounterRepository) {
+	public LegacyFixture(AnggaranRepository anggaranRepository, BudgetComponentRepository budgetComponentRepository, ClaimRepository claimRepository, ClaimItemRepository claimItemRepository, PaymentInvoiceRepository paymentInvoiceRepository, InvoicePaymentRepository invoicePaymentRepository, DendaInsidenRepository dendaInsidenRepository, BuktiPengeluaranRepository buktiPengeluaranRepository, BuktiPengeluaranIsiRepository buktiPengeluaranIsiRepository) {
 		this.anggaranRepository = anggaranRepository;
 		this.budgetComponentRepository = budgetComponentRepository;
 		this.claimRepository = claimRepository;
@@ -107,7 +92,6 @@ public class Seeder implements CommandLineRunner {
 		this.dendaInsidenRepository = dendaInsidenRepository;
 		this.buktiPengeluaranRepository = buktiPengeluaranRepository;
 		this.buktiPengeluaranIsiRepository = buktiPengeluaranIsiRepository;
-		this.idCounterRepository = idCounterRepository;
 	}
 
 	@Override
@@ -437,16 +421,6 @@ public class Seeder implements CommandLineRunner {
 			seedPaymentInvoice("INV-MBG-2026-0005", clm2, LocalDate.of(2026, 9, 10), LocalDate.of(2026, 10, 10));
 
 			seedPaymentInvoice("INV-MBG-2026-0006", clm13, LocalDate.of(2026, 10, 12), LocalDate.of(2026, 12, 11));
-		}
-
-		if (!idCounterRepository.existsById("BPE")) {
-			long lastNumber = buktiPengeluaranRepository.findLastId()
-					.map(id -> Long.parseLong(id.substring("BPE".length())))
-					.orElse(0L);
-			idCounterRepository.save(IdCounter.builder()
-					.prefix("BPE")
-					.lastNumber(lastNumber)
-					.build());
 		}
 
 		if (dendaInsidenRepository.count() == 0) {

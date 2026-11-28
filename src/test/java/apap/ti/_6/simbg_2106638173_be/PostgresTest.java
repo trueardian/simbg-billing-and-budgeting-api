@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 		"spring.jpa.properties.hibernate.default_schema=simbg5_test",
 		"spring.jpa.properties.hibernate.hbm2ddl.create_namespaces=true",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=test-only-simbg5-signing-secret-32-bytes"
 })

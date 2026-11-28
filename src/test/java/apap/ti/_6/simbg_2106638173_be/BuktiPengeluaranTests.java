@@ -11,14 +11,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import apap.ti._6.simbg_2106638173_be.utils.BuktiPengeluaranCounterInitializer;
 import java.nio.charset.StandardCharsets;
-import apap.ti._6.simbg_2106638173_be.utils.Seeder;
 import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+@Import(LegacyFixture.class)
 @SpringBootTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:simbg-bukti-pengeluaran;MODE=PostgreSQL",
 		"spring.datasource.driver-class-name=org.h2.Driver",
@@ -39,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=" + BuktiPengeluaranTests.JWT_SECRET
 })
@@ -61,7 +64,7 @@ class BuktiPengeluaranTests {
 	private JdbcTemplate jdbcTemplate;
 
 	@Autowired
-	private Seeder seeder;
+	private BuktiPengeluaranCounterInitializer counterInitializer;
 
 	@Test
 	void kepalaSppgUploadsSeveralProofsForOneItemAndTheContentIsStoredInTheDatabase() throws Exception {
@@ -229,7 +232,7 @@ class BuktiPengeluaranTests {
 				INSERT INTO bukti_pengeluaran (id, claim_item_id, nama_file, file_url, tipe_file, uploaded_by, created_at)
 				VALUES ('BPE0042', 'CLI0011', 'lama.pdf', '/claim/CLM0004/item/CLI0011/bukti/BPE0042/file', 'application/pdf', 'USR0004', CURRENT_TIMESTAMP)
 				""");
-		seeder.run();
+		counterInitializer.run();
 
 		mvc.perform(as(multipart(UPLOAD_URL).file(file("nota.pdf", "application/pdf", PDF)), "KEPALA_SPPG", KEPALA_SPPG_ID, "DPR0001"))
 				.andExpect(status().isCreated())

@@ -58,11 +58,12 @@ import org.springframework.web.bind.annotation.RestController;
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=" + Simbg2106638173BeApplicationTests.JWT_SECRET
 })
 @AutoConfigureMockMvc
-@Import(Simbg2106638173BeApplicationTests.SecurityTestController.class)
+@Import({LegacyFixture.class, Simbg2106638173BeApplicationTests.SecurityTestController.class})
 @Transactional
 class Simbg2106638173BeApplicationTests {
 

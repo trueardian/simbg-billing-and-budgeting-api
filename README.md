@@ -82,17 +82,18 @@ src/main/java/.../simbg_2106638173_be
 ├── models         entitas JPA
 ├── dto            request dan response per entitas
 ├── exceptions     ApiException per entitas dan GlobalExceptionHandler
-└── utils          Seeder dan IdGenerator
+└── utils          DemoSeeder, inisialisasi counter bukti, dan IdGenerator
 ```
 
 ## Cara Menjalankan
 
-Prasyarat: Java 25 dan Docker. Nama basis datanya `simbg5_db`. Postgres hanya membuat basis data saat volume masih kosong, jadi volume dari konfigurasi lama harus dihapus dulu dengan `docker compose down -v`.
+Gunakan Java 25 dan PostgreSQL. Salin `.env.example` ke `.env`, lalu isi `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai PostgreSQL yang dipakai.
 
 ```bash
-docker compose up -d
 cp .env.example .env
 ```
+
+Alternatifnya, jalankan `docker compose up -d` untuk PostgreSQL di `localhost:15432` dengan database `simbg5_db`, pengguna `simbg`, dan password `simbg`.
 
 Isi `JWT_SECRET` di `.env` dengan secret UTF-8 minimal 32 byte yang dipakai Profile. Data sekolah diambil dari SIMBG2, jadi isi `SIMBG2_BASE_URL` (alamat tanpa `/api/internal`, bawaannya `http://localhost:8082` jika variabelnya tidak ada) dan `API_KEY` (API key bersama kelompok). Laporan insiden dan daftar sekolah milik Operator Sekolah juga diambil dari SIMBG2. `SIMBG2_BASE_URL` yang ada tetapi kosong membuat `/sekolah`, `/insiden`, `/denda`, dan semua endpoint `/anggaran` tanpa `/komponen` menjawab 500. Bahan baku dan pesanan pembelian diambil dari SIMBG4, jadi isi `SIMBG4_BASE_URL` (alamat tanpa `/api`, bawaannya `http://localhost:8084` jika variabelnya tidak ada). SIMBG4 harus memakai `JWT_SECRET` yang sama karena SIMBG5 meneruskan JWT pengguna ke SIMBG4 untuk bahan baku. Pesanan dibaca dengan `X-API-KEY`, jadi `API_KEY` SIMBG5 harus sama dengan `INTERNAL_API_KEY` SIMBG4. `SIMBG4_BASE_URL` yang ada tetapi kosong membuat `/pesanan` serta claim dan item yang memakai `pesananId` menjawab 500. `PROFILE_BASE_URL` belum dibaca aplikasi karena integrasinya belum dikerjakan.
 
@@ -107,19 +108,23 @@ python3 generate_jwt.py kepala        # sub acak, pilihan role: admin, koor, kep
 python3 generate_jwt.py kepala demo   # sub sama dengan akun di data seed, hanya admin, koor, kepala
 ```
 
-Mode biasa membuat `sub` acak, jadi pengguna tersebut tidak punya data sendiri di data seed. Mode `demo` memakai akun data seed yang juga dibuat oleh seed Profile: `USR0001` (admin), `USR0003` (dummy_koordinator_bgn), dan `USR0004` (dummy_kepala_sppg). Jadi claim, persetujuan, dan invoice milik akun tersebut langsung tampil, misalnya di `/home` untuk Kepala SPPG. Token `kepala` di kedua mode membawa `dapurId` `DPR0001`, seperti token Kepala SPPG dari Profile. Token `gizi` dan `petugas` juga membawanya. Role `gizi` dan `petugas` tidak punya akses ke SIMBG5, jadi tokennya untuk mengetes 403. Role `operator` hanya bisa membaca laporan insiden dan denda. Karena `sub`-nya acak, SIMBG2 tidak mencatatnya sebagai operator sekolah mana pun, jadi daftarnya kosong.
+Mode biasa membuat `sub` acak dan memakai `DPR0001` untuk token `kepala`, `gizi`, dan `petugas`. Mode `demo` memakai akun dari fixture Profile Vazha, yaitu `USR0901` (`admin`), `USR0902` (`koordinator_bgn`), dan `USR0903` (`kepala_sppg`). Gunakan `kepala demo` untuk melihat klaim dan invoice demo di `/home` dengan cakupan `DPR0901`. Role `gizi` dan `petugas` dapat dipakai untuk mengetes respons 403. Untuk melihat laporan insiden dan denda sebagai Operator Sekolah, login melalui Profile agar `sub` cocok dengan operator yang ditautkan ke sekolah di SIMBG2.
 
-API berjalan di `http://localhost:8085`. PostgreSQL berjalan di port `15432`.
+API berjalan di `http://localhost:8085`.
 
-Untuk skema dari versi sebelum ANG5, sesuaikan data claim dan ganti check constraint `claim_status_valid` agar hanya menerima `DIAJUKAN`, `DISETUJUI`, `DITOLAK`, dan `DIBATALKAN`. Mode `ddl-auto: update` mempertahankan check constraint yang sudah ada. Untuk database pengembangan yang hanya berisi data contoh, skema bisa dibuat ulang agar Hibernate dan Seeder menerapkan aturan terbaru.
+Untuk skema dari versi sebelum ANG5, sesuaikan data claim dan ganti check constraint `claim_status_valid` agar hanya menerima `DIAJUKAN`, `DISETUJUI`, `DITOLAK`, dan `DIBATALKAN`. Mode `ddl-auto: update` mempertahankan check constraint yang sudah ada.
 
-Saat aplikasi start, Seeder mengisi data contoh yang konsisten dengan aturan bisnis:
+### Seed demo Vazha
 
-- Saat tabel anggaran kosong: 7 anggaran (AKTIF dan NONAKTIF, satu di atas batas Integer), 19 komponen (masing-masing memakai bahan baku AKTIF dari seed SIMBG1 yang direplikasi SIMBG4, dengan nama komponen sama dengan nama bahan bakunya), 16 claim dengan semua status (termasuk claim yang ditolak final dan yang diajukan ulang), 39 item, 6 bukti pengeluaran PDF pada item yang merujuk pesanan, 6 invoice dengan semua status, dan 6 pembayaran.
-- Saat tabel denda insiden kosong: 4 denda dengan semua status.
-- Saat baris `BPE` di `id_counter` belum ada: baris itu dibuat dengan nomor terakhir sama dengan ID bukti pengeluaran tertinggi yang sudah tersimpan (0 bila belum ada), jadi database yang sudah berisi bukti melanjutkan nomornya tanpa mengubah ID lama.
+Seed demo bawaan nonaktif. Arahkan `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` ke PostgreSQL demo terpisah yang masih kosong. Jalankan perintah berikut setelah modul lain memuat data sesuai urutan deployment di bawah.
 
-Start berikutnya tidak menambah data. Pelaku pada data seed memakai ID akun seed Profile, ditambah tiga akun (`USR9001` sampai `USR9003`) yang belum ada di Profile.
+```bash
+DEMO_SEED_ENABLED=true ./gradlew bootRun
+```
+
+Variabel yang sama bisa disetel di `.env` lokal. Aplikasi memuat salinan `prod-fake-data/simbg5.json` dari `src/main/resources/demo/simbg5.json` yang ikut masuk ke JAR dan image deploy. Seed menyimpan referensi lintas modul sebagai ID dan memakai isi PDF dari fixture untuk `BPE0901`. API tetap membaca data sekolah dan insiden dari SIMBG2 serta data bahan dan pesanan dari SIMBG4.
+
+Saat start ulang, setiap baris yang sudah sama dengan fixture dilewati. Jika ID yang sama berisi data yang berbeda, startup gagal dengan pesan yang menyebut ID dan transaksi seed dibatalkan. Baris `BPE` di `id_counter` diinisialisasi pada setiap startup bila belum ada, dan dinaikkan bila ID bukti tertinggi melampaui counter. Pada database yang baru di-seed, unggahan berikutnya mendapat `BPE0902`.
 
 ## Tes
 
@@ -127,7 +132,7 @@ Start berikutnya tidak menambah data. Pelaku pada data seed memakai ID akun seed
 ./gradlew test
 ```
 
-Tes memakai H2 di memori. Cek coverage Jacoco ikut dijalankan dan build gagal jika line coverage di bawah 80%. Laporannya ada di `build/reports/jacoco/test/html/index.html`.
+Tes memakai database H2 di memori. Fixture lama ada di sumber tes dan hanya dimuat oleh tes yang membutuhkannya. Tes seed demo memakai database H2 tersendiri dan fixture yang dikemas bersama aplikasi. Cek coverage Jacoco ikut dijalankan dan build gagal jika line coverage di bawah 80%. Laporannya ada di `build/reports/jacoco/test/html/index.html`.
 
 Skenario konkurensi dan lock juga bisa dijalankan ke PostgreSQL. Tes ini terpisah dari `./gradlew test` dan hanya membaca tiga environment variable berikut, bukan `.env`:
 
@@ -143,6 +148,14 @@ Tabelnya dibuat di skema `simbg5_test` dan dihapus lagi setelah tes, jadi data d
 ## Deployment
 
 Setiap push menjalankan pipeline GitLab CI/CD di `.gitlab-ci.yml`. Job `test` menjalankan tes beserta cek coverage, dan job berikutnya tidak jalan jika gagal. Job `build` membuat image dengan Buildah lalu mengirimnya ke Docker Hub. Job `deploy` hanya jalan di `main`, masuk ke VM lewat SSH, membuat network dan container PostgreSQL bila belum ada, lalu mengganti container aplikasi dengan image yang baru. Semua alamat, nama container, dan kredensial diambil dari variabel CI/CD GitLab.
+
+Untuk deployment demo, arahkan konfigurasi database ke database demo terpisah dan setel variabel CI/CD `DEMO_SEED_ENABLED=true`. Urutan berikut mengikuti `urutanMuat` pada `prod-fake-data/index.json`.
+
+1. Muat akun Profile, sekolah, rombel, penerima dan riwayatnya di SIMBG2, serta dapur dan kurir di SIMBG3.
+2. Sinkronkan sekolah dan terapkan pemetaan di SIMBG3, lalu muat bahan baku, resep, dan menu di SIMBG1.
+3. Muat jadwal, pengiriman, dan riwayat di SIMBG3. Sinkronkan dapur dan bahan di SIMBG4 sebelum memuat transaksi dan persediaan.
+4. Muat insiden dan riwayat di SIMBG2. Setelah itu jalankan SIMBG5 dalam mode demo untuk memuat anggaran, klaim, bukti, invoice, pembayaran, dan denda.
+5. Jalankan skenario UI dari `prod-fake-data/simbg-fe.json`. Di SIMBG5, `PO0901` terhubung ke `CLM0901`, `PO0902` tersedia untuk klaim, `DND0901` merujuk ke `INS0901`, dan invoice `INV-MBG-2026-0901` masih memiliki tagihan Rp75.000.
 
 Waktu yang dicatat aplikasi (`createdAt`, `submittedAt`, `approvedAt`, dan sejenisnya) disimpan tanpa zona waktu dan mengikuti zona JVM. Image menyetel `TZ=Asia/Jakarta`, jadi di container semuanya WIB. Saat dijalankan tanpa container, zonanya mengikuti komputer.
 
@@ -418,9 +431,3 @@ Beberapa bagian spesifikasi saling bertentangan atau kurang lengkap atau kurang 
 - Soal dan backlog SIMBG5 tidak menentukan dapur untuk claim yang dibuat ADMIN, padahal pesanan harus cocok dengan dapur claim. Saya ikut aturan SIMBG4 bahwa ADMIN memilih dapur dan mengirim `dapurId` pada request, sedangkan Kepala SPPG selalu memakai `dapurId` token. `dapurId` dari ADMIN tidak dicek ke SIMBG3, tetapi claim yang memakai pesanan tetap harus cocok dengan dapur pesanan dari SIMBG4.
 - Backlog tambahan melarang klaim ganda pesanan tanpa mengatur claim yang dibatalkan atau ditolak final. Saya anggap pesanan pada claim DIBATALKAN atau yang ditolak ketiga kali tidak lagi diklaim, sama dengan aturan `usedAmount`, karena claim itu tidak akan dibayar dan Kepala SPPG harus membuat claim baru untuk pengeluaran yang sama.
 - Naskah memakai nilai barang diterima sebagai referensi klaim pengadaan tanpa aturan pembandingnya. Saya batasi `amount` item paling tinggi `totalNilaiDiterima` pesanan, karena satu pesanan hanya dipakai satu item sehingga seluruh nilai pesanan berada di item itu.
-
-## Integration Note
-
-Pekerjaan integrasi yang ditunda. Setiap entri punya komentar `// Integrasi` di lokasi yang disebut.
-
-- `utils/Seeder.java`, konstanta ID referensi: ganti dengan ID dari seed service pemiliknya. Sekolah dari SIMBG2 (`GET /api/internal/sekolah`), dapur dari SIMBG3 (`GET /api/dapur`, sama dengan `dapurId` akun Kepala SPPG di Profile), pesanan SELESAI atau DITUTUP dari SIMBG4 dengan `dapurId` yang sama dan `totalNilaiDiterima` minimal sebesar `amount` item (seed SIMBG4 saat ini hanya punya `PO0001` berstatus SEBAGIAN_DITERIMA), dan laporan insiden dari SIMBG2 dengan `sekolahId` yang cocok dan status DITINJAU atau SELESAI. SIMBG2 belum punya seed laporan insiden, jadi seed-nya perlu memuat `INS0001` (`SKL0001`), `INS0003` (`SKL0002`), `INS0004` (`SKL0003`), dan `INS0006` (`SKL0006`). Akun `USR0001`, `USR0003`, dan `USR0004` sudah sama dengan seed Profile. `USR9001` sampai `USR9003` (koordinator kedua dan Kepala SPPG untuk `DPR0002` dan `DPR0003`) belum ada di Profile, jadi akunnya perlu ditambahkan di seed Profile lalu ID-nya dipakai di sini.

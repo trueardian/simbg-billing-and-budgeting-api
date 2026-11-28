@@ -24,9 +24,9 @@ def main():
         "operator": "OPERATOR_SEKOLAH",
     }
     demo_accounts = {
-        "admin": {"sub": "USR0001", "username": "admin", "nama": "Administrator"},
-        "koor": {"sub": "USR0003", "username": "dummy_koordinator_bgn", "nama": "Dummy KOORDINATOR BGN"},
-        "kepala": {"sub": "USR0004", "username": "dummy_kepala_sppg", "nama": "Dummy KEPALA SPPG"},
+        "admin": {"sub": "USR0901", "username": "admin", "nama": "Admin A10 Demo"},
+        "koor": {"sub": "USR0902", "username": "koordinator_bgn", "nama": "Koordinator BGN Demo"},
+        "kepala": {"sub": "USR0903", "username": "kepala_sppg", "nama": "Kepala Sppg Demo Lazuardi"},
     }
     parser = argparse.ArgumentParser(description="Buat JWT HS256 untuk mengetes SIMBG5 secara lokal.")
     parser.add_argument("role", choices=roles)
@@ -67,7 +67,7 @@ def main():
         "exp": now + 3600,
     }
     if args.role in ["kepala", "gizi", "petugas"]:
-        claims["dapurId"] = "DPR0001"
+        claims["dapurId"] = "DPR0901" if args.mode == "demo" else "DPR0001"
     header = base64url(b'{"alg":"HS256","typ":"JWT"}')
     payload = base64url(json.dumps(claims).encode("utf-8"))
     signing_input = f"{header}.{payload}"

@@ -20,7 +20,6 @@ import apap.ti._6.simbg_2106638173_be.repositories.ClaimRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.DendaInsidenRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.InvoicePaymentRepository;
 import apap.ti._6.simbg_2106638173_be.repositories.PaymentInvoiceRepository;
-import apap.ti._6.simbg_2106638173_be.utils.Seeder;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -28,25 +27,28 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
+@Import(LegacyFixture.class)
 @SpringBootTest(properties = {
-		"spring.datasource.url=jdbc:h2:mem:simbg-seeder;MODE=PostgreSQL",
+		"spring.datasource.url=jdbc:h2:mem:simbg-legacy-fixture;MODE=PostgreSQL",
 		"spring.datasource.driver-class-name=org.h2.Driver",
 		"spring.datasource.username=sa",
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=test-only-simbg5-signing-secret-32-bytes"
 })
 @Transactional
-class SeederTests {
+class LegacyFixtureTests {
 
 	private static final LocalDate TODAY = LocalDate.of(2026, 11, 25);
 
 	@Autowired
-	private Seeder seeder;
+	private LegacyFixture legacyFixture;
 
 	@Autowired
 	private AnggaranRepository anggaranRepository;
@@ -82,7 +84,7 @@ class SeederTests {
 
 	@Test
 	void secondRunDoesNotDuplicateData() throws Exception {
-		seeder.run();
+		legacyFixture.run();
 
 		seedsEveryEntity();
 	}

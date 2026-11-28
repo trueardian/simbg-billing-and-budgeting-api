@@ -32,6 +32,8 @@ springdoc:
     path: /docs
 
 app:
+  demo:
+    seed-enabled: ${DEMO_SEED_ENABLED:false}
   auth:
     jwt-secret: ${JWT_SECRET:}
   api-key: ${API_KEY:}

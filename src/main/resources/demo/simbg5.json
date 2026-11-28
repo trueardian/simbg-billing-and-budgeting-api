@@ -1,0 +1,140 @@
+{
+  "versi": 1,
+  "modul": "simbg5",
+  "commitAcuan": "3a96830",
+  "tanggalAcuan": "2026-11-28",
+  "pemetaanSeeder": {
+    "bukti": "Dekode isiBase64 ke byte[] untuk BuktiPengeluaranIsi. Selaraskan counter BPE dengan ID terbesar.",
+    "pembayaran": "Sisa tagihan berasal dari total Rp150.000 dikurangi pembayaran Rp75.000.",
+    "klaim": "PO0901 sudah ditautkan. PO0902 selesai dan belum ditautkan ke klaim."
+  },
+  "data": {
+    "anggaran": [
+      {
+        "id": "ANG0901",
+        "sekolahId": "SKL0901",
+        "namaSekolah": "SD Demo Lazuardi",
+        "startPeriod": "2026-11-01",
+        "endPeriod": "2026-12-31",
+        "totalAnggaran": 3000000,
+        "status": "AKTIF",
+        "description": "Anggaran simulasi November–Desember A10."
+      },
+      {
+        "id": "ANG0902",
+        "sekolahId": "SKL0902",
+        "namaSekolah": "SD Demo Bintang Pagi",
+        "startPeriod": "2026-11-01",
+        "endPeriod": "2026-12-31",
+        "totalAnggaran": 2000000,
+        "status": "AKTIF",
+        "description": "Anggaran simulasi November–Desember A10."
+      }
+    ],
+    "budgetComponent": [
+      {
+        "id": "BGC0901",
+        "anggaranId": "ANG0901",
+        "bahanBakuId": "BHN0901",
+        "componentName": "Beras Demo Lazuardi",
+        "allocatedAmount": 300000,
+        "maxRate": 150000,
+        "rateBasis": "TOTAL",
+        "description": "Alokasi untuk bahan baku demo."
+      },
+      {
+        "id": "BGC0902",
+        "anggaranId": "ANG0901",
+        "bahanBakuId": "BHN0902",
+        "componentName": "Ayam Demo Lazuardi",
+        "allocatedAmount": 600000,
+        "maxRate": 330000,
+        "rateBasis": "TOTAL",
+        "description": "Alokasi untuk bahan baku demo."
+      },
+      {
+        "id": "BGC0903",
+        "anggaranId": "ANG0902",
+        "bahanBakuId": "BHN0904",
+        "componentName": "Beras Demo Bintang Pagi",
+        "allocatedAmount": 300000,
+        "maxRate": 150000,
+        "rateBasis": "TOTAL",
+        "description": "Alokasi untuk bahan baku demo."
+      }
+    ],
+    "claim": [
+      {
+        "id": "CLM0901",
+        "anggaranId": "ANG0901",
+        "dapurId": "DPR0901",
+        "claimDate": "2026-11-23",
+        "totalClaim": 150000,
+        "status": "DISETUJUI",
+        "submittedAt": "2026-11-23T13:00:00",
+        "submittedBy": "USR0903",
+        "approvedAt": "2026-11-24T13:00:00",
+        "approvedBy": "USR0902",
+        "rejectionCount": 0,
+        "description": "Klaim simulasi pengadaan beras untuk sekolah Lazuardi."
+      }
+    ],
+    "claimItem": [
+      {
+        "id": "CLI0901",
+        "claimId": "CLM0901",
+        "budgetComponentId": "BGC0901",
+        "description": "Beras Demo Lazuardi 10 kg",
+        "quantity": 10,
+        "unitPrice": 15000,
+        "amount": 150000,
+        "pesananId": "PO0901",
+        "activePesananId": "PO0901"
+      }
+    ],
+    "buktiPengeluaran": [
+      {
+        "id": "BPE0901",
+        "claimItemId": "CLI0901",
+        "namaFile": "bukti-demo-PO0901.pdf",
+        "tipeFile": "application/pdf",
+        "uploadedBy": "USR0903",
+        "createdAt": "2026-11-23T12:55:00",
+        "fileUrl": "/claim/CLM0901/item/CLI0901/bukti/BPE0901/file",
+        "isiBase64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzNjAgMTU0XSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTEzID4+CnN0cmVhbQpCVCAvRjEgMTYgVGYgMzAgMTEwIFRkIChERU1PIEExMCAtIFBPMDkwMSkgVGogMCAtMjggVGQgKDEwIGtnIGJlcmFzIC0gUnAgMTUwLjAwMCkgVGogMCAtMjggVGQgKERBVEEgRklLVElGKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzExIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDc1CiUlRU9GCg=="
+      }
+    ],
+    "paymentInvoice": [
+      {
+        "invoiceNumber": "INV-MBG-2026-0901",
+        "claimId": "CLM0901",
+        "invoiceDate": "2026-11-25",
+        "dueDate": "2026-12-25",
+        "totalAmount": 150000
+      }
+    ],
+    "invoicePayment": [
+      {
+        "id": "PAY0901",
+        "invoiceNumber": "INV-MBG-2026-0901",
+        "amount": 75000,
+        "paymentDate": "2026-11-26",
+        "referenceNumber": "DEMO-A10-BAYAR-0901",
+        "recordedBy": "USR0902"
+      }
+    ],
+    "dendaInsiden": [
+      {
+        "id": "DND0901",
+        "laporanInsidenId": "INS0901",
+        "sekolahId": "SKL0901",
+        "jenisDenda": "Kualitas kemasan",
+        "nominal": 25000,
+        "alasanPenetapan": "Simulasi temuan kemasan yang sudah ditinjau.",
+        "status": "DITETAPKAN",
+        "ditetapkanAt": "2026-11-27T10:00:00",
+        "ditetapkanOleh": "USR0902"
+      }
+    ]
+  }
+}

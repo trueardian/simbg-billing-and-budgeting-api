@@ -51,11 +51,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@Import(LegacyFixture.class)
 @SpringBootTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:simbg-concurrency;MODE=PostgreSQL;LOCK_TIMEOUT=10000",
 		"spring.datasource.driver-class-name=org.h2.Driver",
@@ -63,6 +65,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=test-only-simbg5-signing-secret-32-bytes"
 })

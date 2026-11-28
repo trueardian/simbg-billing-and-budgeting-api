@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
 		"spring.jpa.show-sql=false",
+		"app.demo.seed-enabled=false",
 		"ALLOWED_ORIGINS=http://localhost:5173",
 		"JWT_SECRET=" + ErrorResponseTests.JWT_SECRET
 })
